@@ -1,0 +1,20 @@
+# HuniFlow
+
+> HuniFlow adalah aplikasi web untuk pemilik kos dan kontrakan di Indonesia yang menagih penghuni otomatis lewat WhatsApp. Tagihan, pengingat, dan kuitansi terkirim sendiri; penghuni membayar lewat QRIS atau virtual account tanpa menginstal aplikasi; status lunas dan pembukuan tercatat otomatis.
+
+## Fakta singkat
+- Untuk siapa: pemilik kos, kontrakan, dan rumah sewa di Indonesia.
+- Fitur inti: tagihan otomatis (siklus harian/bulanan/tahunan), pengingat WhatsApp bertahap, kuitansi otomatis, halaman bayar untuk penghuni (tanpa login), pencatatan pengeluaran dan laba bersih, log pengiriman WhatsApp dengan kirim ulang pesan gagal.
+- Jadwal standar: tagihan H-3, pengingat H, H+3, H+7, H+14, pukul 08.00 WIB. Paket berbayar dapat mengatur jadwal sendiri.
+- Tanpa komisi dari uang sewa. Biaya pemrosesan pembayaran dari penyedia pembayaran berlaku terpisah.
+- Bahasa: Indonesia. Zona waktu: WIB (Asia/Jakarta). Mata uang: Rupiah.
+
+## Harga (per bulan)
+- Gratis: Rp0, 1 properti, 5 kamar.
+- Mulai: Rp49.000, 3 properti, 20 kamar, jadwal pengiriman kustom.
+- Pro: Rp99.000, 20 properti, 100 kamar.
+- Bayar tahunan hemat setara 2 bulan.
+
+## Halaman
+- [Beranda](/): ringkasan produk, cara kerja, FAQ
+- [Harga](/harga): perbandingan paket

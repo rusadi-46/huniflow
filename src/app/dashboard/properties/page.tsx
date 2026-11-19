@@ -5,6 +5,8 @@ import { Button, Card, Disclosure, Empty, Field, FormActions, Input, LinkButton,
 import { PropertyForm, UnitsForm } from "@/components/forms";
 import { requireSession } from "@/lib/auth";
 import { formatRupiah } from "@/lib/billing";
+import { SearchBox } from "@/components/search-box";
+import { matchesAll, parseQ } from "@/lib/search";
 import { createProperty, createUnits, deleteUnit } from "../actions";
 import { PageFlash, type SP } from "../flash";
 
@@ -12,6 +14,7 @@ const TYPE_LABEL = { KOS: "Kos", KONTRAKAN: "Kontrakan", PERUMAHAN: "Perumahan" 
 
 export default async function PropertiesPage({ searchParams }: { searchParams: SP }) {
   const s = await requireSession();
+  const q = parseQ((await searchParams).q);
   const list = await db.query.properties.findMany({
     where: eq(properties.organizationId, s.organizationId),
     orderBy: asc(properties.createdAt),
@@ -50,8 +53,16 @@ export default async function PropertiesPage({ searchParams }: { searchParams: S
         </Disclosure>
       )}
 
+      <SearchBox action="/dashboard/properties" q={q} placeholder="Cari properti, nomor kamar, atau nama penghuni" />
+      {q && !list.some((p) => matchesAll(q, [p.name, p.address]) || p.units.some((u) => matchesAll(q, [u.name, u.leases.find((l) => l.status === "ACTIVE")?.occupant.name]))) && (
+        <Card><Empty>Tidak ada properti, kamar, atau penghuni yang cocok dengan “{q}”.</Empty></Card>
+      )}
+
       {list.map((p) => {
         const filled = p.units.filter((u) => u.leases.some((l) => l.status === "ACTIVE")).length;
+        const propHit = matchesAll(q, [p.name, p.address]);
+        const shown = q && !propHit ? p.units.filter((u) => matchesAll(q, [u.name, u.leases.find((l) => l.status === "ACTIVE")?.occupant.name])) : p.units;
+        if (q && !propHit && shown.length === 0) return null;
         return (
           <Card
             key={p.id}
@@ -62,7 +73,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: S
               <Empty>Belum ada kamar di properti ini. Tambahkan di bawah.</Empty>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                {p.units.map((u) => {
+                {shown.map((u) => {
                   const active = u.leases.find((l) => l.status === "ACTIVE");
                   return (
                     <div key={u.id} className={`rounded-xl border p-3 text-sm transition ${active ? "border-brand-200 bg-brand-50" : "border-slate-200 bg-slate-50/50"}`}>

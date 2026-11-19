@@ -41,7 +41,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
       <div className="min-w-0">
         <MobileShell orgName={org?.name} userName={s.name} logout={logoutAction} />
-        <main className="mx-auto max-w-5xl space-y-5 px-4 py-5 pb-32 sm:px-6 sm:py-8 lg:pb-10">{children}</main>
+        <main className="mx-auto max-w-[88rem] space-y-5 px-4 py-5 pb-32 sm:px-6 sm:py-8 lg:px-8 lg:pb-10">{children}</main>
       </div>
     </div>
   );

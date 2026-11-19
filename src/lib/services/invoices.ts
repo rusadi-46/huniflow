@@ -82,7 +82,7 @@ export async function generateDueInvoices(today = todayJakarta(), organizationId
           .onConflictDoNothing({ target: [invoices.leaseId, invoices.periodStart] })
           .returning({ id: invoices.id });
         if (!row) continue;
-        await tx.insert(invoiceItems).values(p.items.map((i) => ({ ...i, invoiceId: row.id })));
+        await tx.insert(invoiceItems).values(p.items.map((i) => ({ label: i.label, amount: i.amount, invoiceId: row.id })));
         ids.push(row.id);
       }
       return ids;
@@ -228,25 +228,22 @@ export async function markInvoicePaid(input: {
   note?: string;
 }): Promise<boolean> {
   const changed = await db.transaction(async (tx) => {
-    const inserted = await tx
-      .insert(payments)
-      .values({
-        invoiceId: input.invoiceId,
-        amount: input.amount,
-        method: input.method,
-        gatewayRef: input.gatewayRef,
-        note: input.note,
-      })
-      .onConflictDoNothing({ target: payments.gatewayRef })
-      .returning({ id: payments.id });
-    if (inserted.length === 0) return false;
-
+    // Kunci dulu lewat transisi status UNPAID -> PAID (atomik). Yang kalah balapan (klik ganda,
+    // webhook + manual) berhenti di sini, sehingga pembayaran tidak tercatat dua kali.
     const updated = await tx
       .update(invoices)
       .set({ status: "PAID", paidAt: new Date() })
       .where(and(eq(invoices.id, input.invoiceId), eq(invoices.status, "UNPAID")))
       .returning({ id: invoices.id });
-    return updated.length > 0;
+    if (updated.length === 0) return false;
+    await tx.insert(payments).values({
+      invoiceId: input.invoiceId,
+      amount: input.amount,
+      method: input.method,
+      gatewayRef: input.gatewayRef,
+      note: input.note,
+    });
+    return true;
   });
 
   if (changed) {

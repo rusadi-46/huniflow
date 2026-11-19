@@ -43,6 +43,15 @@ describe("planInvoices", () => {
   });
 });
 
+describe("planInvoices dengan biaya tambahan dari database", () => {
+  it("item tagihan hanya berisi label dan jumlah (tanpa id biaya sewa)", () => {
+    const charge = { id: "charge-1", leaseId: "lease-1", label: "Listrik", amount: 150_000 };
+    const r = planInvoices(lease({ startDate: "2026-08-01", nextBillDate: "2026-08-01", extraCharges: [charge] as unknown as LeaseForBilling["extraCharges"] }), "2026-10-30");
+    expect(r.invoices.length).toBeGreaterThan(1);
+    for (const inv of r.invoices) for (const item of inv.items) expect(Object.keys(item).sort()).toEqual(["amount", "label"]);
+  });
+});
+
 describe("isReminderDue", () => {
   it("mengikuti jadwal H, H+3, H+7", () => {
     expect(isReminderDue("2026-11-05", "2026-11-04", null)).toBe(false);

@@ -8,6 +8,8 @@ import { requireSession } from "@/lib/auth";
 import { getOrg } from "@/lib/org";
 import { addDaysStr, todayJakarta } from "@/lib/billing";
 import { isDateStr, inclusiveDays, presets } from "@/lib/period";
+import { Pagination } from "@/components/pagination";
+import { pageInfo, parsePage } from "@/lib/pagination";
 import { retryMessage } from "../actions";
 import { PageFlash, type SP } from "../flash";
 
@@ -19,15 +21,15 @@ const STATUSES = [
   ["OK", "Berhasil"],
 ] as const;
 type Status = (typeof STATUSES)[number][0];
-const PAGE = 50;
+const PAGE = 15;
 
-type Q = { from: string; to: string; status: Status; kind?: Kind; q?: string; limit?: number };
+type Q = { from: string; to: string; status: Status; kind?: Kind; q?: string; page?: number };
 function href(p: Q) {
   const q = new URLSearchParams({ from: p.from, to: p.to });
   if (p.status !== "ALL") q.set("status", p.status);
   if (p.kind) q.set("kind", p.kind);
   if (p.q) q.set("q", p.q);
-  if (p.limit && p.limit > PAGE) q.set("limit", String(p.limit));
+  if (p.page && p.page > 1) q.set("page", String(p.page));
   return `/dashboard/messages?${q}`;
 }
 
@@ -52,7 +54,6 @@ export default async function MessagesPage({ searchParams }: { searchParams: SP 
   const status = (STATUSES.find(([v]) => v === sp.status)?.[0] ?? "ALL") as Status;
   const kind = (Object.keys(KINDS) as Kind[]).find((k) => k === sp.kind);
   const q = sp.q?.replace(/[%_\\]/g, "").trim().slice(0, 60) || undefined;
-  const limit = Math.min(Math.max(Number(sp.limit) || PAGE, PAGE), 500);
 
   const day = sql`(${messageLogs.createdAt} at time zone 'Asia/Jakarta')::date`;
   const base = and(
@@ -63,8 +64,18 @@ export default async function MessagesPage({ searchParams }: { searchParams: SP 
     q ? or(ilike(messageLogs.to, `%${q}%`), ilike(occupants.name, `%${q}%`)) : undefined,
   );
 
-  const [rows, tally] = await Promise.all([
-    db
+  const tally = await db
+      .select({ ok: messageLogs.ok, n: count() })
+      .from(messageLogs)
+      .leftJoin(invoices, eq(messageLogs.invoiceId, invoices.id))
+      .leftJoin(leases, eq(invoices.leaseId, leases.id))
+      .leftJoin(occupants, eq(leases.occupantId, occupants.id))
+      .where(base)
+      .groupBy(messageLogs.ok);
+  const okN = tally.find((t) => t.ok)?.n ?? 0;
+  const failN = tally.find((t) => !t.ok)?.n ?? 0;
+  const pg = pageInfo(status === "OK" ? okN : status === "FAILED" ? failN : okN + failN, parsePage(sp.page), PAGE);
+  const rows = await db
       .select({
         id: messageLogs.id,
         kind: messageLogs.kind,
@@ -86,25 +97,14 @@ export default async function MessagesPage({ searchParams }: { searchParams: SP 
       .leftJoin(units, eq(leases.unitId, units.id))
       .where(and(base, status === "OK" ? eq(messageLogs.ok, true) : status === "FAILED" ? eq(messageLogs.ok, false) : undefined))
       .orderBy(desc(messageLogs.createdAt))
-      .limit(limit + 1),
-    db
-      .select({ ok: messageLogs.ok, n: count() })
-      .from(messageLogs)
-      .leftJoin(invoices, eq(messageLogs.invoiceId, invoices.id))
-      .leftJoin(leases, eq(invoices.leaseId, leases.id))
-      .leftJoin(occupants, eq(leases.occupantId, occupants.id))
-      .where(base)
-      .groupBy(messageLogs.ok),
-  ]);
+      .limit(PAGE)
+      .offset(pg.offset);
 
-  const okN = tally.find((t) => t.ok)?.n ?? 0;
-  const failN = tally.find((t) => !t.ok)?.n ?? 0;
   const totalN = okN + failN;
   const rate = totalN ? Math.round((okN / totalN) * 100) : null;
-  const hasMore = rows.length > limit;
-  const list = rows.slice(0, limit);
+  const list = rows;
   const simulated = !process.env.FONNTE_TOKEN;
-  const cur: Q = { from, to, status, kind, q, limit };
+  const cur: Q = { from, to, status, kind, q, page: pg.page };
   const returnTo = href(cur);
   const filtered = Boolean(kind || q || status !== "ALL");
   const count_: Record<Status, number> = { ALL: totalN, OK: okN, FAILED: failN };
@@ -140,7 +140,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: SP 
           {STATUSES.map(([v, label]) => (
             <Link
               key={v}
-              href={href({ ...cur, status: v, limit: PAGE })}
+              href={href({ ...cur, status: v, page: 1 })}
               aria-current={status === v ? "page" : undefined}
               className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-medium transition ${status === v ? (v === "FAILED" ? "bg-rose-600 text-white" : "bg-brand-600 text-white shadow-[var(--shadow-pop)]") : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}
             >
@@ -155,7 +155,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: SP 
           {[{ key: "today", label: "Hari ini", from: today, to: today }, ...presets(today).filter((c) => c.key !== "year")].map((c) => {
             const on = c.from === from && c.to === to;
             return (
-              <Link key={c.key} href={href({ ...cur, from: c.from, to: c.to, limit: PAGE })}
+              <Link key={c.key} href={href({ ...cur, from: c.from, to: c.to, page: 1 })}
                 className={`rounded-full border px-3 py-1 text-xs font-medium transition ${on ? "border-brand-300 bg-brand-50 text-brand-700" : "border-slate-200 text-slate-500 hover:bg-slate-50"}`}>
                 {c.label}
               </Link>
@@ -232,11 +232,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: SP 
         </ul>
       )}
 
-      {hasMore && (
-        <div className="text-center">
-          <Link href={href({ ...cur, limit: limit + PAGE })} className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-5 text-sm font-medium shadow-sm hover:bg-slate-50">Tampilkan lebih banyak</Link>
-        </div>
-      )}
+      <Pagination info={pg} hrefFor={(n) => href({ ...cur, page: n })} noun="pesan" />
     </>
   );
 }

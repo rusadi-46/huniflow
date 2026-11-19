@@ -2,6 +2,8 @@
 
 Tagih penghuni kos otomatis lewat WhatsApp. Penghuni bayar lewat QRIS/VA, status lunas dan kuitansi tercatat sendiri.
 
+**Dokumentasi:** alur aplikasi dan hak akses per peran ada di [`docs/ALUR-DAN-AKSES.md`](docs/ALUR-DAN-AKSES.md).
+
 **Stack:** Next.js 15 (App Router, Server Actions) · TypeScript · PostgreSQL + Drizzle ORM · Tailwind CSS 4 · Fonnte (WhatsApp) · Xendit (pembayaran)
 
 ## Fitur yang sudah jalan
@@ -85,7 +87,6 @@ Skema sengaja dibuat generik (`Property.type` = KOS / KONTRAKAN / PERUMAHAN) sup
 
 - Impor penghuni dari Excel/CSV
 - Input meteran listrik/air per kamar → tagihan otomatis
-- Akun penjaga kos (peran `STAFF` sudah ada di skema)
 - Laporan keluhan penghuni lewat link WA
 - Pembayaran langganan HuniFlow (upgrade dari paket gratis)
 

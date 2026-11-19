@@ -2,7 +2,7 @@
 // Dipakai bersama oleh dashboard klien (organizationId dari sesi) dan panel admin
 // saat membantu klien menginput data (organizationId dari admin yang sudah terverifikasi).
 import "server-only";
-import { and, count, eq } from "drizzle-orm";
+import { and, count, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
@@ -57,11 +57,15 @@ export async function createProperty(orgId: string, form: FormData): Promise<Act
   if (!p.success) return { error: p.error.issues[0].message };
   const org = await db.query.organizations.findFirst({ where: eq(organizations.id, orgId) });
   const plan = orgPlan(org);
-  const [{ n }] = await db.select({ n: count() }).from(properties).where(eq(properties.organizationId, orgId));
-  if (n >= plan.maxProperties) {
-    return { error: `Paket ${plan.name} maksimal ${plan.maxProperties} properti. Upgrade paket di menu Paket untuk menambah.` };
-  }
-  await db.insert(properties).values({ ...p.data, organizationId: orgId });
+  // Kunci per-usaha selama cek batas + insert, agar klik ganda tidak melewati batas paket.
+  const full = await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"limits:" + orgId}))`);
+    const [{ n }] = await tx.select({ n: count() }).from(properties).where(eq(properties.organizationId, orgId));
+    if (n >= plan.maxProperties) return true;
+    await tx.insert(properties).values({ ...p.data, organizationId: orgId });
+    return false;
+  });
+  if (full) return { error: `Paket ${plan.name} maksimal ${plan.maxProperties} properti. Upgrade paket di menu Paket untuk menambah.` };
   revalidatePath("/dashboard", "layout");
   revalidatePath("/admin", "layout");
   return { ok: "Properti dibuat. Langkah berikutnya: tambahkan kamarnya." };
@@ -84,19 +88,23 @@ export async function createUnits(orgId: string, form: FormData): Promise<Action
 
   const org = await db.query.organizations.findFirst({ where: eq(organizations.id, orgId) });
   const plan = orgPlan(org);
-  const [{ n }] = await db
-    .select({ n: count() })
-    .from(units)
-    .innerJoin(properties, eq(units.propertyId, properties.id))
-    .where(eq(properties.organizationId, orgId));
-  if (n + names.length > plan.maxUnits) {
-    return { error: `Paket ${plan.name} maksimal ${plan.maxUnits} kamar (terpakai ${n}). Upgrade paket di menu Paket untuk menambah.` };
+  const used = await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"limits:" + orgId}))`);
+    const [{ n }] = await tx
+      .select({ n: count() })
+      .from(units)
+      .innerJoin(properties, eq(units.propertyId, properties.id))
+      .where(eq(properties.organizationId, orgId));
+    if (n + names.length > plan.maxUnits) return { n, full: true };
+    await tx
+      .insert(units)
+      .values(names.map((name) => ({ name, propertyId: p.data.propertyId, defaultRent: p.data.defaultRent })))
+      .onConflictDoNothing();
+    return { n, full: false };
+  });
+  if (used.full) {
+    return { error: `Paket ${plan.name} maksimal ${plan.maxUnits} kamar (terpakai ${used.n}). Upgrade paket di menu Paket untuk menambah.` };
   }
-
-  await db
-    .insert(units)
-    .values(names.map((name) => ({ name, propertyId: p.data.propertyId, defaultRent: p.data.defaultRent })))
-    .onConflictDoNothing();
   revalidatePath("/dashboard", "layout");
   revalidatePath("/admin", "layout");
   return { ok: `${names.length} kamar ditambahkan. Berikutnya: tambahkan penghuni di menu Penghuni.` };

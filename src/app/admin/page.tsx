@@ -6,6 +6,8 @@ import { Avatar, Button, Card, Empty, Field, Icon, Input, PageHeader, Select, St
 import { formatRupiah, formatTanggal, formatTanggalRingkas, todayJakarta } from "@/lib/billing";
 import { isPlanExpired, orgPlan, PLAN_ORDER, PLANS, type PlanId } from "@/lib/plans";
 import { adminEmails } from "@/lib/admin";
+import { Pagination } from "@/components/pagination";
+import { pageInfo, parsePage } from "@/lib/pagination";
 import { PageFlash, type SP } from "../dashboard/flash";
 import { approveRequest, rejectRequest, setOrgPlan } from "./actions";
 
@@ -33,7 +35,7 @@ const FILTERS = [
   ["EXPIRED", "Kedaluwarsa"],
 ] as const;
 type Filter = (typeof FILTERS)[number][0];
-const PAGE = 25;
+const PAGE = 10;
 
 const waLink = (phone: string | null, text: string) => (phone ? `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}` : null);
 
@@ -68,7 +70,6 @@ export default async function AdminPage({ searchParams }: { searchParams: SP }) 
   const today = todayJakarta();
   const filter = (FILTERS.find(([v]) => v === sp.filter)?.[0] ?? "ALL") as Filter;
   const q = sp.q?.trim().toLowerCase().slice(0, 60) ?? "";
-  const limit = Math.min(Math.max(Number(sp.limit) || PAGE, PAGE), 500);
 
   const [rows, requests] = await Promise.all([
     db.execute<Row>(sql`
@@ -110,7 +111,8 @@ export default async function AdminPage({ searchParams }: { searchParams: SP }) 
     if (q && !`${e.r.name} ${e.r.owner_name} ${e.r.owner_email} ${e.r.owner_phone}`.toLowerCase().includes(q)) return false;
     return true;
   });
-  const shown = visible.slice(0, limit);
+  const pg = pageInfo(visible.length, parsePage(sp.page), PAGE);
+  const shown = visible.slice(pg.offset, pg.offset + PAGE);
   const mrr = paidActive.reduce((a, e) => a + e.eff.priceMonthly, 0);
   const href = (f: Filter, extra: Record<string, string> = {}) => {
     const p = new URLSearchParams();
@@ -119,7 +121,7 @@ export default async function AdminPage({ searchParams }: { searchParams: SP }) 
     for (const [k, v] of Object.entries(extra)) p.set(k, v);
     return `/admin${p.size ? `?${p}` : ""}`;
   };
-  const returnTo = href(filter, limit > PAGE ? { limit: String(limit) } : {});
+  const returnTo = href(filter, pg.page > 1 ? { page: String(pg.page) } : {});
 
   return (
     <>
@@ -269,9 +271,7 @@ export default async function AdminPage({ searchParams }: { searchParams: SP }) 
             })}
           </ul>
         )}
-        {visible.length > shown.length && (
-          <div className="mt-4 text-center"><Link href={href(filter, { limit: String(limit + PAGE) })} className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-5 text-sm font-medium shadow-sm hover:bg-slate-50">Tampilkan lebih banyak</Link></div>
-        )}
+        <Pagination className="mt-4" info={pg} hrefFor={(n) => href(filter, n > 1 ? { page: String(n) } : {})} noun="usaha" />
       </Card>
     </>
   );

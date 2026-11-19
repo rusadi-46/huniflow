@@ -1,7 +1,11 @@
 import Link from "next/link";
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, ilike, inArray, or } from "drizzle-orm";
 import { db } from "@/db";
-import { invoices } from "@/db/schema";
+import { invoices, leases, occupants, units } from "@/db/schema";
+import { Pagination } from "@/components/pagination";
+import { SearchBox } from "@/components/search-box";
+import { pageInfo, parsePage } from "@/lib/pagination";
+import { likePattern, parseQ, phoneQuery } from "@/lib/search";
 import { Avatar, Badge, Tile, rowCls, Button, Card, Empty, PageHeader } from "@/components/ui";
 import { requireSession } from "@/lib/auth";
 import { formatRupiah, formatTanggalRingkas, todayJakarta } from "@/lib/billing";
@@ -14,18 +18,43 @@ const FILTERS = [
   ["ALL", "Semua"],
 ] as const;
 
+const PAGE_SIZE = 10;
+
 export default async function InvoicesPage({ searchParams }: { searchParams: SP }) {
   const s = await requireSession();
   const today = todayJakarta();
   const sp = await searchParams;
   const status = (["UNPAID", "PAID", "ALL"] as const).find((x) => x === sp.status) ?? "UNPAID";
 
+  const q = parseQ(sp.q);
+  const like = likePattern(q);
+  const phone = phoneQuery(q);
+  const leaseMatch = q
+    ? or(
+        ilike(invoices.number, like),
+        inArray(
+          invoices.leaseId,
+          db
+            .select({ id: leases.id })
+            .from(leases)
+            .innerJoin(occupants, eq(leases.occupantId, occupants.id))
+            .innerJoin(units, eq(leases.unitId, units.id))
+            .where(and(eq(occupants.organizationId, s.organizationId), or(ilike(occupants.name, like), ilike(units.name, like), phone ? ilike(occupants.phone, likePattern(phone)) : undefined))),
+        ),
+      )
+    : undefined;
+
+  const where = and(eq(invoices.organizationId, s.organizationId), status === "ALL" ? undefined : eq(invoices.status, status), leaseMatch);
+  const [{ n: total }] = await db.select({ n: count() }).from(invoices).where(where);
+  const pg = pageInfo(total, parsePage(sp.page), PAGE_SIZE);
   const list = await db.query.invoices.findMany({
-    where: and(eq(invoices.organizationId, s.organizationId), status === "ALL" ? undefined : eq(invoices.status, status)),
-    orderBy: [desc(invoices.dueDate)],
-    limit: 200,
+    where,
+    orderBy: [desc(invoices.dueDate), desc(invoices.createdAt)],
+    limit: PAGE_SIZE,
+    offset: pg.offset,
     with: { lease: { with: { occupant: true, unit: true } }, items: true },
   });
+  const pageHref = (n: number) => `/dashboard/invoices?${new URLSearchParams({ status, ...(q ? { q } : {}), ...(n > 1 ? { page: String(n) } : {}) })}`;
 
   return (
     <>
@@ -36,7 +65,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: SP 
           {FILTERS.map(([v, label]) => (
             <Link
               key={v}
-              href={`/dashboard/invoices?status=${v}`}
+              href={`/dashboard/invoices?${new URLSearchParams({ status: v, ...(q ? { q } : {}) })}`}
               className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition ${status === v ? "bg-white text-brand-800 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
             >
               {label}
@@ -50,9 +79,12 @@ export default async function InvoicesPage({ searchParams }: { searchParams: SP 
         )}
       </div>
 
+      <SearchBox action="/dashboard/invoices" q={q} keep={{ status }} placeholder="Cari nama penghuni, kamar, nomor WA, atau no. tagihan" />
+      {q && <p className="text-sm text-slate-500">{total} tagihan untuk “{q}” ({FILTERS.find(([v]) => v === status)?.[1].toLowerCase()})</p>}
+
       <Card>
         {list.length === 0 ? (
-          <Empty>{status === "UNPAID" ? "Tidak ada tagihan yang belum dibayar 🎉" : "Belum ada tagihan. Tagihan muncul otomatis setelah kamu menambahkan penghuni."}</Empty>
+          <Empty>{q ? `Tidak ada tagihan yang cocok dengan “${q}”. Coba kata lain atau pilih filter Semua.` : status === "UNPAID" ? "Tidak ada tagihan yang belum dibayar 🎉" : "Belum ada tagihan. Tagihan muncul otomatis setelah kamu menambahkan penghuni."}</Empty>
         ) : (
           <ul className="space-y-3">
             {list.map((i) => (
@@ -112,6 +144,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: SP 
           </ul>
         )}
       </Card>
+      <Pagination info={pg} hrefFor={pageHref} noun="tagihan" />
     </>
   );
 }

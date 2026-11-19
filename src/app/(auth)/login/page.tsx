@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getAdmin } from "@/lib/admin";
+import { getSession } from "@/lib/auth";
 import { BackLink, Card, Logo } from "@/components/ui";
 import { AuthForm } from "../auth-form";
 
 export const metadata: Metadata = { title: "Masuk", robots: { index: false, follow: true }, alternates: { canonical: "/login" } };
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  if (await getSession()) redirect((await getAdmin()) ? "/admin" : "/dashboard");
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-4 py-8">
       <Link href="/" className="mb-6 flex justify-center text-2xl"><Logo /></Link>

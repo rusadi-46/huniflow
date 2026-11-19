@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { and, desc, eq, gte, lte, sum } from "drizzle-orm";
+import { and, desc, eq, gte, ilike, lte, or, sum } from "drizzle-orm";
 import { db } from "@/db";
 import { expenses, organizations, properties } from "@/db/schema";
 import { Button, Card, Disclosure, Empty, Field, FormActions, Icon, Input, PageHeader, Select, Stat } from "@/components/ui";
@@ -11,15 +11,19 @@ import { formatBulan, formatTanggalPendek, fullMonthOf, inclusiveDays, monthRang
 import { createExpense, deleteExpense } from "../actions";
 import { clampFromToRetention, orgPlan } from "@/lib/plans";
 import { PageFlash, type SP } from "../flash";
+import { likePattern, parseQ } from "@/lib/search";
+import { Pagination } from "@/components/pagination";
+import { pageInfo, parsePage } from "@/lib/pagination";
 
 const CATEGORIES = ["Listrik", "Air", "Internet", "Kebersihan", "Perbaikan", "Gaji penjaga", "Pajak", "Lainnya"];
 const COLORS = ["bg-brand-500", "bg-violet-500", "bg-sky-500", "bg-emerald-500", "bg-amber-500", "bg-rose-500", "bg-slate-400"];
-const LIST_LIMIT = 200;
+const PAGE_SIZE = 15;
 
-function href(p: { from: string; to: string; category?: string; propertyId?: string }) {
+function href(p: { from: string; to: string; category?: string; propertyId?: string; q?: string }) {
   const q = new URLSearchParams({ from: p.from, to: p.to });
   if (p.category) q.set("category", p.category);
   if (p.propertyId) q.set("propertyId", p.propertyId);
+  if (p.q) q.set("q", p.q);
   return `/dashboard/expenses?${q}`;
 }
 
@@ -35,6 +39,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: SP 
   const to = range.to < from ? from : range.to;
   const category = sp.category?.trim() || undefined;
   const propertyId = sp.propertyId?.trim() || undefined;
+  const search = parseQ(sp.q) || undefined;
 
   const days = inclusiveDays(from, to);
   const prevTo = addDaysStr(from, -1);
@@ -46,6 +51,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: SP 
       lte(expenses.date, b),
       category ? eq(expenses.category, category) : undefined,
       propertyId ? eq(expenses.propertyId, propertyId) : undefined,
+      search ? or(ilike(expenses.note, likePattern(search)), ilike(expenses.category, likePattern(search))) : undefined,
     );
 
   const [list, props, [prev]] = await Promise.all([
@@ -82,13 +88,15 @@ export default async function ExpensesPage({ searchParams }: { searchParams: SP 
     const i = idx.get(byDay ? e.date : e.date.slice(0, 7));
     if (i !== undefined) buckets[i].value += e.amount;
   }
+  const pg = pageInfo(list.length, parsePage(sp.page), PAGE_SIZE);
+  const pageList = list.slice(pg.offset, pg.offset + PAGE_SIZE);
   const peak = buckets.reduce((a, b) => (b.value > a.value ? b : a), buckets[0]);
 
   // Navigasi periode
   const ym = fullMonthOf(from, to);
-  const keep = { category, propertyId };
+  const keep = { category, propertyId, q: search };
   const chips = presets(today);
-  const filtered = Boolean(category || propertyId);
+  const filtered = Boolean(category || propertyId || search);
   const rangeLabel = from === to ? formatTanggal(from) : `${formatTanggal(from)} – ${formatTanggal(to)}`;
 
   return (
@@ -125,7 +133,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: SP 
             <div className="text-base font-bold">{rangeLabel}</div>
           )}
           {filtered && (
-            <Link href={href({ from, to })} className="text-sm font-medium text-brand-700 hover:underline">Hapus filter kategori/properti</Link>
+            <Link href={href({ from, to })} className="text-sm font-medium text-brand-700 hover:underline">Hapus filter kategori/properti/pencarian</Link>
           )}
         </div>
 
@@ -144,7 +152,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: SP 
           })}
         </div>
 
-        <form method="get" action="/dashboard/expenses" className="mt-4 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto] lg:items-end">
+        <form method="get" action="/dashboard/expenses" className="mt-4 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_1fr_auto] lg:items-end">
           <Field label="Dari tanggal"><Input name="from" type="date" required defaultValue={from} /></Field>
           <Field label="Sampai tanggal"><Input name="to" type="date" required defaultValue={to} /></Field>
           <Field label="Kategori">
@@ -161,6 +169,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: SP 
               </Select>
             </Field>
           ) : <div className="hidden lg:block" />}
+          <Field label="Cari catatan"><Input name="q" type="search" maxLength={60} defaultValue={search ?? ""} placeholder="mis. token listrik" /></Field>
           <Button type="submit" className="w-full sm:col-span-2 lg:col-span-1 lg:w-auto">Terapkan</Button>
         </form>
       </Card>
@@ -202,7 +211,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: SP 
                 {cats.map(([name, value], i) => (
                   <li key={name}>
                     <div className="flex items-center justify-between gap-3 text-sm">
-                      <Link href={href({ from, to, category: name, propertyId })} className="flex min-w-0 items-center gap-2 font-medium hover:text-brand-700">
+                      <Link href={href({ from, to, category: name, propertyId, q: search })} className="flex min-w-0 items-center gap-2 font-medium hover:text-brand-700">
                         <span className={`size-2.5 shrink-0 rounded-full ${COLORS[Math.min(i, COLORS.length - 1)]}`} />
                         <span className="truncate">{name}</span>
                       </Link>
@@ -224,12 +233,12 @@ export default async function ExpensesPage({ searchParams }: { searchParams: SP 
               <span>Tanggal</span><span>Kategori & catatan</span><span>Properti</span><span className="text-right">Jumlah</span><span />
             </div>
             <ul className="divide-y divide-slate-100">
-              {list.slice(0, LIST_LIMIT).map((e) => {
+              {pageList.map((e) => {
                 const ci = Math.min(Math.max(cats.findIndex(([n]) => n === e.category), 0), COLORS.length - 1);
                 const del = s.role === "OWNER" && (
                   <form action={deleteExpense}>
                     <input type="hidden" name="expenseId" value={e.id} />
-                    <input type="hidden" name="returnTo" value={href({ from, to, category, propertyId })} />
+                    <input type="hidden" name="returnTo" value={href({ from, to, category, propertyId, q: search })} />
                     <button aria-label={`Hapus ${e.category}`} className="cursor-pointer rounded-lg px-2 py-1 text-xs font-medium text-slate-400 transition hover:bg-red-50 hover:text-red-600">Hapus</button>
                   </form>
                 );
@@ -269,9 +278,9 @@ export default async function ExpensesPage({ searchParams }: { searchParams: SP 
                 );
               })}
             </ul>
-            {list.length > LIST_LIMIT && <p className="border-t border-slate-100 p-4 text-center text-xs text-slate-400">Menampilkan {LIST_LIMIT} terbaru dari {list.length}. Persempit periode untuk melihat sisanya.</p>}
             </div>
           </Card>
+          <Pagination info={pg} hrefFor={(n) => `${href({ from, to, category, propertyId, q: search })}${n > 1 ? `&page=${n}` : ""}`} noun="catatan" />
         </>
       )}
     </>

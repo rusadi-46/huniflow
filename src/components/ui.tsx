@@ -107,7 +107,7 @@ export function Field({ label, children, hint }: { label: string; children: Reac
   );
 }
 
-const inputCls =
+export const inputCls =
   "min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-slate-900 shadow-[0_1px_2px_rgb(15_23_42/0.04)] outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 sm:min-h-10";
 
 export function Input(props: ComponentProps<"input">) {

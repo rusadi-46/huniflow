@@ -5,14 +5,21 @@ import { Avatar, Tile, rowCls, Button, Card, Disclosure, Empty, Field, FormActio
 import { LeaseForm } from "@/components/forms";
 import { requireSession } from "@/lib/auth";
 import { formatRupiah, formatTanggalRingkas } from "@/lib/billing";
+import { Pagination } from "@/components/pagination";
+import { SearchBox } from "@/components/search-box";
+import { pageInfo, parsePage } from "@/lib/pagination";
+import { matchesAll, parseQ } from "@/lib/search";
 import { createLease, endLease } from "../actions";
 import { PageFlash, type SP } from "../flash";
 
+const PAGE_SIZE = 10;
 const CYCLE = { DAILY: "/hari", MONTHLY: "/bulan", YEARLY: "/tahun" } as const;
 
 
 export default async function OccupantsPage({ searchParams }: { searchParams: SP }) {
   const s = await requireSession();
+  const sp = await searchParams;
+  const q = parseQ(sp.q);
   const props = await db.query.properties.findMany({
     where: eq(properties.organizationId, s.organizationId),
     orderBy: asc(properties.createdAt),
@@ -24,17 +31,20 @@ export default async function OccupantsPage({ searchParams }: { searchParams: SP
     },
   });
 
-  const rows = props.flatMap((p) =>
+  const allRows = props.flatMap((p) =>
     p.units.flatMap((u) => u.leases.filter((l) => l.status === "ACTIVE").map((l) => ({ p, u, l }))),
   );
+  const rows = allRows.filter(({ p, u, l }) => matchesAll(q, [l.occupant.name, l.occupant.phone, u.name, p.name]));
+  const pg = pageInfo(rows.length, parsePage(sp.page), PAGE_SIZE);
+  const pageRows = rows.slice(pg.offset, pg.offset + PAGE_SIZE);
   const vacant = props.flatMap((p) => p.units.filter((u) => !u.leases.some((l) => l.status === "ACTIVE")).map((u) => ({ p, u })));
 
   return (
     <>
       <PageFlash searchParams={searchParams} />
-      <PageHeader title="Penghuni" description={`${rows.length} penghuni aktif · ${vacant.length} kamar kosong`} />
+      <PageHeader title="Penghuni" description={`${allRows.length} penghuni aktif · ${vacant.length} kamar kosong`} />
       {vacant.length > 0 && (
-        <Disclosure label="Tambah penghuni baru" defaultOpen={rows.length === 0}>
+        <Disclosure label="Tambah penghuni baru" defaultOpen={allRows.length === 0}>
           <Card title="Penghuni baru">
             <LeaseForm action={createLease} vacant={vacant} />
           </Card>
@@ -48,12 +58,13 @@ export default async function OccupantsPage({ searchParams }: { searchParams: SP
           </div>
         </Card>
       )}
-      <Card title={`Penghuni aktif (${rows.length})`}>
+      {allRows.length > 0 && <SearchBox action="/dashboard/occupants" q={q} placeholder="Cari nama, kamar, properti, atau nomor WA" />}
+      <Card title={q ? `Hasil untuk “${q}” (${rows.length} dari ${allRows.length})` : `Penghuni aktif (${rows.length})`}>
         {rows.length === 0 ? (
-          <Empty>Belum ada penghuni. Tagihan WhatsApp akan terkirim otomatis setelah kamu menambahkan penghuni.</Empty>
+          <Empty>{q ? `Tidak ada penghuni yang cocok dengan “${q}”.` : "Belum ada penghuni. Tagihan WhatsApp akan terkirim otomatis setelah kamu menambahkan penghuni."}</Empty>
         ) : (
           <ul className="space-y-3">
-            {rows.map(({ p, u, l }) => (
+            {pageRows.map(({ p, u, l }) => (
               <li key={l.id} className={`text-sm ${rowCls}`}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
@@ -79,7 +90,7 @@ export default async function OccupantsPage({ searchParams }: { searchParams: SP
           </ul>
         )}
       </Card>
-
+      <Pagination info={pg} hrefFor={(n) => `/dashboard/occupants?${new URLSearchParams({ ...(q ? { q } : {}), ...(n > 1 ? { page: String(n) } : {}) })}`} noun="penghuni" />
     </>
   );
 }

@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { planRequests, properties, units } from "@/db/schema";
 import { Card, Icon, PageHeader } from "@/components/ui";
 import { PricingCards } from "@/components/pricing";
-import { requireSession } from "@/lib/auth";
+import { requireOwner } from "@/lib/auth";
 import { formatRupiah, formatTanggal } from "@/lib/billing";
 import { getOrg } from "@/lib/org";
 import { isPlanExpired, orgPlan, PLANS, type PlanId } from "@/lib/plans";
@@ -34,7 +34,7 @@ function Meter({ label, used, max }: { label: string; used: number; max: number 
 }
 
 export default async function BillingPage({ searchParams }: { searchParams: SP }) {
-  const s = await requireSession();
+  const s = await requireOwner();
   const sp = await searchParams;
   const [org, [u], [pr], requests] = await Promise.all([
     getOrg(s.organizationId),

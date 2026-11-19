@@ -88,7 +88,7 @@ export function planInvoices(
     const end = periodEnd(lease.startDate, cursor, lease.cycle);
     const items = [
       { label: `Sewa ${CYCLE_LABEL[lease.cycle]}`, amount: lease.rentAmount },
-      ...lease.extraCharges.filter((c) => c.amount > 0),
+      ...lease.extraCharges.filter((c) => c.amount > 0).map((c) => ({ label: c.label, amount: c.amount })), // hanya label+jumlah: id biaya sewa tidak boleh bocor jadi id item tagihan
     ];
     invoices.push({
       periodStart: cursor,

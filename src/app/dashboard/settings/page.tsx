@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { organizations } from "@/db/schema";
 import { Button, Card, Empty, Icon, PageHeader } from "@/components/ui";
-import { requireSession } from "@/lib/auth";
+import { requireOwner } from "@/lib/auth";
 import { getOrg } from "@/lib/org";
 import { formatTanggal, todayJakarta } from "@/lib/billing";
 import { orgPlan } from "@/lib/plans";
@@ -12,7 +12,7 @@ import { PageFlash, type SP } from "../flash";
 import { ScheduleForm } from "./schedule-form";
 
 export default async function SettingsPage({ searchParams }: { searchParams: SP }) {
-  const s = await requireSession();
+  const s = await requireOwner();
   const org = await getOrg(s.organizationId);
   if (!org) return null;
   const today = todayJakarta();
@@ -26,9 +26,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
       <PageFlash searchParams={searchParams} />
       <PageHeader title="Jadwal Otomatis" description="Atur kapan tagihan, pengingat, dan kuitansi dikirim ke penghuni lewat WhatsApp." />
 
-      {s.role !== "OWNER" ? (
-        <Card><Empty>Hanya pemilik yang dapat mengubah jadwal pengiriman.</Empty></Card>
-      ) : (
+      {(
         <>
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-4">

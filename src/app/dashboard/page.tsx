@@ -7,6 +7,8 @@ import { requireSession } from "@/lib/auth";
 import { addDaysStr, daysBetween, formatRupiah, formatTanggal, todayJakarta } from "@/lib/billing";
 import { PageFlash, type SP } from "./flash";
 
+const OVERDUE_PREVIEW = 5;
+
 export default async function DashboardHome({ searchParams }: { searchParams: SP }) {
   const s = await requireSession();
   const org = s.organizationId;
@@ -114,7 +116,7 @@ export default async function DashboardHome({ searchParams }: { searchParams: SP
           <Empty>Semua penghuni sudah bayar 🎉</Empty>
         ) : (
           <ul className="space-y-2.5">
-            {overdue.map((i) => {
+            {overdue.slice(0, OVERDUE_PREVIEW).map((i) => {
               const late = daysBetween(i.dueDate, today);
               return (
                 <li key={i.id} className={`flex items-center gap-3 text-sm ${rowCls}`}>
@@ -133,6 +135,11 @@ export default async function DashboardHome({ searchParams }: { searchParams: SP
               );
             })}
           </ul>
+        )}
+        {overdue.length > OVERDUE_PREVIEW && (
+          <Link href="/dashboard/invoices?status=UNPAID" className="mt-4 flex min-h-11 items-center justify-center rounded-xl border border-slate-200 text-sm font-semibold text-brand-700 transition hover:bg-brand-50">
+            Lihat {overdue.length - OVERDUE_PREVIEW} lainnya di Tagihan →
+          </Link>
         )}
       </Card>
     </>

@@ -84,13 +84,13 @@ export default function Home() {
               <Icon name="check" className="size-3.5" /> Gratis untuk 5 kamar pertama
             </span>
             <h1 className="mt-5 text-4xl font-extrabold leading-[1.1] tracking-tight text-slate-900 sm:text-5xl">
-              Tagih semua penghuni kos <span className="bg-gradient-to-r from-brand-600 to-violet-500 bg-clip-text text-transparent">otomatis lewat WhatsApp.</span>
+              Tagih semua penghuni kos <span className="bg-brand-600 bg-clip-text text-transparent">otomatis lewat WhatsApp.</span>
             </h1>
             <p className="mt-5 max-w-xl text-lg text-slate-600">
               HuniFlow mengirim tagihan, pengingat, dan kuitansi ke penghuni kos atau kontrakan kamu. Uang masuk tercatat sendiri, tanpa komisi, tanpa penghuni harus install aplikasi.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href="/register" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-gradient-to-b from-brand-500 to-brand-600 px-6 font-semibold text-white shadow-[var(--shadow-pop)] transition hover:from-brand-600 hover:to-brand-700">
+              <Link href="/register" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-brand-600 px-6 font-semibold text-white shadow-[var(--shadow-pop)] transition hover:bg-brand-700">
                 Coba gratis — 5 kamar
               </Link>
               <Link href="/harga" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-200 bg-white px-6 font-semibold text-slate-800 shadow-sm transition hover:bg-slate-50">
@@ -100,17 +100,17 @@ export default function Home() {
           </div>
 
           {/* Contoh pesan WhatsApp */}
-          <div className="mx-auto w-full max-w-sm rounded-3xl border border-slate-200/70 bg-white p-4 shadow-[var(--shadow-card-hover)]" aria-hidden>
+          <div className="mx-auto w-full max-w-sm rounded-xl border border-slate-200/70 bg-white p-4 shadow-[var(--shadow-card-hover)]" aria-hidden>
             <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
               <span className="grid size-9 place-items-center rounded-full bg-emerald-500 text-white"><Icon name="send" className="size-4" /></span>
               <div className="text-sm"><div className="font-semibold">Kos Melati</div><div className="text-xs text-slate-500">via HuniFlow</div></div>
             </div>
-            <div className="mt-3 rounded-2xl rounded-tl-sm bg-emerald-50 p-3 text-sm leading-relaxed text-slate-800">
-              Halo Budi 👋 tagihan kamar <b>A3</b> periode Mei sebesar <b>Rp 850.000</b> jatuh tempo 5 Mei.
+            <div className="mt-3 rounded-xl rounded-tl-sm bg-emerald-50 p-3 text-sm leading-relaxed text-slate-800">
+              Halo Budi tagihan kamar <b>A3</b> periode Mei sebesar <b>Rp 850.000</b> jatuh tempo 5 Mei.
               <div className="mt-2 rounded-lg bg-white px-3 py-2 text-center font-medium text-brand-700 ring-1 ring-emerald-100">Bayar via QRIS →</div>
             </div>
-            <div className="mt-2 ml-auto w-fit rounded-2xl rounded-tr-sm bg-slate-100 px-3 py-2 text-sm text-slate-700">Sudah dibayar ya 🙏</div>
-            <div className="mt-2 rounded-2xl rounded-tl-sm bg-emerald-50 p-3 text-sm text-slate-800">✅ Pembayaran diterima. Kuitansi terlampir.</div>
+            <div className="mt-2 ml-auto w-fit rounded-xl rounded-tr-sm bg-slate-100 px-3 py-2 text-sm text-slate-700">Sudah dibayar ya 🙏</div>
+            <div className="mt-2 rounded-xl rounded-tl-sm bg-emerald-50 p-3 text-sm text-slate-800">Pembayaran diterima. Kuitansi terlampir.</div>
           </div>
         </section>
 
@@ -118,8 +118,8 @@ export default function Home() {
           <h2 id="cara-kerja" className="text-center text-2xl font-bold tracking-tight sm:text-3xl">Cara kerja HuniFlow</h2>
           <ol className="mt-8 grid gap-4 sm:grid-cols-3">
             {steps.map(([n, t, d]) => (
-              <li key={n} className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-[var(--shadow-card)]">
-                <span className="grid size-9 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-violet-600 text-sm font-bold text-white">{n}</span>
+              <li key={n} className="rounded-xl border border-slate-200/70 bg-white p-5 shadow-[var(--shadow-card)]">
+                <span className="grid size-9 place-items-center rounded-full bg-brand-500 text-sm font-bold text-white">{n}</span>
                 <h3 className="mt-4 font-semibold text-slate-900">{t}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-slate-600">{d}</p>
               </li>
@@ -131,8 +131,8 @@ export default function Home() {
           <h2 id="fitur" className="text-center text-2xl font-bold tracking-tight sm:text-3xl">Semua yang dibutuhkan pemilik kos</h2>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {points.map(([icon, t, d]) => (
-              <div key={t} className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-[var(--shadow-card)] transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)]">
-                <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-brand-50 to-violet-100 text-brand-600"><Icon name={icon} /></span>
+              <div key={t} className="rounded-xl border border-slate-200/70 bg-white p-5 shadow-[var(--shadow-card)] transition hover:shadow-[var(--shadow-card-hover)]">
+                <span className="grid size-10 place-items-center rounded-xl bg-brand-50 text-brand-600"><Icon name={icon} /></span>
                 <h3 className="mt-4 font-semibold text-slate-900">{t}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-slate-600">{d}</p>
               </div>
@@ -152,7 +152,7 @@ export default function Home() {
           <h2 id="faq" className="text-center text-2xl font-bold tracking-tight sm:text-3xl">Pertanyaan yang sering diajukan</h2>
           <div className="mt-8 space-y-3">
             {FAQ.map((f) => (
-              <details key={f.q} className="group rounded-2xl border border-slate-200/70 bg-white px-5 py-4 shadow-[var(--shadow-card)]">
+              <details key={f.q} className="group rounded-xl border border-slate-200/70 bg-white px-5 py-4 shadow-[var(--shadow-card)]">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
                   {f.q}
                   <Icon name="plus" className="size-5 text-slate-400 transition-transform group-open:rotate-45" />
@@ -163,7 +163,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="my-10 rounded-3xl bg-gradient-to-br from-brand-700 to-violet-700 px-6 py-12 text-center text-white shadow-[var(--shadow-card-hover)]">
+        <section className="my-10 rounded-xl bg-brand-800 px-6 py-12 text-center text-white shadow-[var(--shadow-card-hover)]">
           <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Berhenti menagih manual hari ini</h2>
           <p className="mx-auto mt-2 max-w-md text-white/80">Daftar dalam 1 menit. Gratis untuk 5 kamar, tanpa kartu kredit.</p>
           <Link href="/register" className="mt-6 inline-flex min-h-12 items-center justify-center rounded-xl bg-white px-6 font-semibold text-brand-800 shadow-lg transition hover:bg-brand-50">Daftar gratis</Link>

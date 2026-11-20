@@ -30,7 +30,7 @@ export function UpgradeForm({ defaultPlan }: { defaultPlan: "STARTER" | "PRO" })
           <textarea name="note" rows={2} maxLength={300} className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-slate-900 shadow-[0_1px_2px_rgb(15_23_42/0.04)] outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-100" />
         </Field>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-brand-50 to-violet-50 p-4 ring-1 ring-inset ring-brand-100 sm:col-span-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-50 p-4 ring-1 ring-inset ring-brand-100 sm:col-span-2">
         <div>
           <div className="text-sm text-slate-500">Total yang dibayar</div>
           <div className="text-2xl font-extrabold tracking-tight text-slate-900">{formatRupiah(price)}<span className="ml-1 text-sm font-medium text-slate-500">/ {period === "YEARLY" ? "tahun" : "bulan"}</span></div>

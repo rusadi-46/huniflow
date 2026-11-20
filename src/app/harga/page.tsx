@@ -49,7 +49,7 @@ export default function PricingPage() {
 
         <section aria-labelledby="bandingkan" className="mt-16">
           <h2 id="bandingkan" className="text-xl font-bold tracking-tight">Bandingkan paket</h2>
-          <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200/70 bg-white shadow-[var(--shadow-card)]">
+          <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200/70 bg-white shadow-[var(--shadow-card)]">
             <table className="w-full min-w-[34rem] text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/70">

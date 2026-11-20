@@ -27,7 +27,7 @@ function Meter({ label, used, max }: { label: string; used: number; max: number 
         <span className={hot ? "font-semibold text-rose-600" : "text-slate-500"}>{used} / {max}</span>
       </div>
       <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={used} aria-valuemax={max} aria-label={label}>
-        <div className={`h-full rounded-full ${hot ? "bg-rose-500" : "bg-gradient-to-r from-brand-500 to-violet-500"}`} style={{ width: `${pct}%` }} />
+        <div className={`h-full rounded-full ${hot ? "bg-rose-500" : "bg-brand-500"}`} style={{ width: `${pct}%` }} />
       </div>
     </div>
   );

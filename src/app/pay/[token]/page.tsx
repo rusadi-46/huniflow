@@ -43,7 +43,7 @@ export default async function PayPage({ params }: { params: Promise<{ token: str
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-6">
-      <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-[var(--shadow-card-hover)] sm:p-7">
+      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-[var(--shadow-card-hover)] sm:p-7">
         <div className="flex items-center justify-between">
           <div>
             <div className="text-sm text-slate-500">{inv.organization.name}</div>
@@ -74,7 +74,7 @@ export default async function PayPage({ params }: { params: Promise<{ token: str
         )}
         {canPay && (
           <form action={pay} className="mt-5">
-            <button className="min-h-12 w-full cursor-pointer rounded-xl bg-gradient-to-b from-brand-500 to-brand-600 py-3 font-semibold text-white shadow-[var(--shadow-pop)] transition hover:from-brand-600 hover:to-brand-700">
+            <button className="min-h-12 w-full cursor-pointer rounded-xl bg-brand-600 py-3 font-semibold text-white shadow-[var(--shadow-pop)] transition hover:bg-brand-700">
               {isGatewayEnabled() ? "Bayar sekarang (QRIS / VA / e-wallet)" : "Simulasi bayar (mode demo)"}
             </button>
           </form>

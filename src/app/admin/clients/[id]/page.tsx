@@ -44,7 +44,7 @@ export default async function ClientDetail({ params, searchParams }: { params: P
       <Link href="/admin" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-brand-700"><Icon name="back" className="size-4" /> Daftar klien</Link>
       <PageFlash searchParams={searchParams} />
 
-      <div className="flex items-start gap-3 rounded-2xl border border-amber-300/60 bg-gradient-to-r from-amber-50 to-orange-50 p-4 text-sm text-amber-950">
+      <div className="flex items-start gap-3 rounded-xl border border-amber-300/60 bg-amber-50 p-4 text-sm text-amber-950">
         <Icon name="lock" className="mt-0.5 size-5 shrink-0 text-amber-600" />
         <div>
           <div className="font-bold">Mode bantuan admin — {org.name}</div>
@@ -75,7 +75,7 @@ export default async function ClientDetail({ params, searchParams }: { params: P
       {/* Properti & kamar */}
       <Card title="Properti & kamar">
         <Disclosure label="Tambah properti untuk klien">
-          <div className="rounded-2xl border border-slate-200 p-4"><PropertyForm action={adminCreateProperty} orgId={org.id} /></div>
+          <div className="rounded-xl border border-slate-200 p-4"><PropertyForm action={adminCreateProperty} orgId={org.id} /></div>
         </Disclosure>
         {props.length === 0 ? (
           <div className="mt-4"><Empty>Klien belum punya properti. Tambahkan properti pertama untuk membantu mereka mulai.</Empty></div>
@@ -115,7 +115,7 @@ export default async function ClientDetail({ params, searchParams }: { params: P
       <Card title={`Penghuni aktif (${active.length})`}>
         {vacant.length > 0 ? (
           <Disclosure label="Tambah penghuni untuk klien">
-            <div className="rounded-2xl border border-slate-200 p-4">
+            <div className="rounded-xl border border-slate-200 p-4">
               <p className="mb-4 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">Penghuni baru akan ditagih sesuai jadwal otomatis klien, dan pesan WhatsApp bisa langsung terkirim ke nomor penghuni.</p>
               <LeaseForm action={adminCreateLease} vacant={vacant} orgId={org.id} />
             </div>
@@ -173,7 +173,7 @@ export default async function ClientDetail({ params, searchParams }: { params: P
       {/* Pengeluaran */}
       <Card title="Pengeluaran terbaru">
         <Disclosure label="Catat pengeluaran untuk klien">
-          <div className="rounded-2xl border border-slate-200 p-4"><ExpenseForm action={adminCreateExpense} properties={props.map((p) => ({ id: p.id, name: p.name }))} orgId={org.id} /></div>
+          <div className="rounded-xl border border-slate-200 p-4"><ExpenseForm action={adminCreateExpense} properties={props.map((p) => ({ id: p.id, name: p.name }))} orgId={org.id} /></div>
         </Disclosure>
         {recentExpenses.length > 0 && (
           <ul className="mt-4 divide-y divide-slate-100 text-sm">

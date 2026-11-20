@@ -51,9 +51,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
           </Card>
 
           {locked && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-200 bg-gradient-to-r from-brand-50 to-violet-50 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50 p-4">
               <div className="flex items-start gap-3 text-sm">
-                <Icon name="lock" className="mt-0.5 size-5 text-violet-600" />
+                <Icon name="lock" className="mt-0.5 size-5 text-brand-600" />
                 <div><div className="font-semibold text-slate-900">Jadwal standar (paket {plan.name})</div><div className="text-slate-600">Tagihan H-3, pengingat H, H+3, H+7, H+14, pukul 08.00 WIB. Upgrade ke paket Mulai untuk mengatur sendiri.</div></div>
               </div>
               <Link href="/dashboard/billing" className="inline-flex min-h-10 items-center rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800">Lihat paket</Link>

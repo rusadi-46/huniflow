@@ -31,7 +31,7 @@ export function SidebarNav() {
           aria-current={active(n.href) ? "page" : undefined}
           className={cx(
             "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition",
-            active(n.href) ? "bg-gradient-to-r from-brand-600 to-violet-600 text-white shadow-[var(--shadow-pop)]" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+            active(n.href) ? "bg-brand-600 text-white shadow-[var(--shadow-pop)]" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
           )}
         >
           <Icon name={n.icon} />

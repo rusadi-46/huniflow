@@ -105,7 +105,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: SP 
       <PageHeader title="Pengeluaran" description="Pantau biaya operasional dan hitung laba bersih." />
 
       {clamp.clamped && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3.5 py-2.5 text-sm text-violet-900">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-2.5 text-sm text-brand-900">
           <span>Paket {plan.name} menampilkan laporan {plan.reportDays} hari terakhir. Rentang dipotong ke {from}.</span>
           <Link href="/dashboard/billing" className="font-semibold underline">Lihat paket</Link>
         </div>
@@ -193,7 +193,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: SP 
                 {buckets.map((b) => (
                   <div key={b.key} title={`${b.label}: ${formatRupiah(b.value)}`} className="flex h-full flex-1 items-end">
                     <div
-                      className={`w-full rounded-t ${b.value > 0 ? "bg-gradient-to-t from-brand-600 to-violet-500" : "bg-slate-100"}`}
+                      className={`w-full rounded-t ${b.value > 0 ? "bg-brand-600" : "bg-slate-100"}`}
                       style={{ height: b.value > 0 ? `${Math.max(4, (b.value / peak.value) * 100)}%` : "2px" }}
                     />
                   </div>

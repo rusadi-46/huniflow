@@ -41,7 +41,7 @@ export function Icon({ name, className = "size-5" }: { name: IconName; className
 export function Logo({ className }: { className?: string }) {
   return (
     <span className={cx("inline-flex items-center gap-2 font-bold tracking-tight text-slate-900", className)}>
-      <span className="grid size-8 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-violet-600 text-white shadow-[var(--shadow-pop)]">
+      <span className="grid size-8 place-items-center rounded-xl bg-brand-500 text-white shadow-[var(--shadow-pop)]">
         <Icon name="building" className="size-4.5" />
       </span>
       HuniFlow

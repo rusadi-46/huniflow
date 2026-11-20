@@ -17,12 +17,12 @@ export function PricingCards({ current, cta }: { current?: PlanId; cta: (id: Pla
           <article
             key={id}
             className={cx(
-              "relative flex flex-col rounded-3xl border bg-white p-6 shadow-[var(--shadow-card)] transition hover:shadow-[var(--shadow-card-hover)]",
+              "relative flex flex-col rounded-xl border bg-white p-6 shadow-[var(--shadow-card)] transition hover:shadow-[var(--shadow-card-hover)]",
               p.popular ? "border-brand-300 ring-2 ring-brand-500/20" : "border-slate-200/80",
             )}
           >
             {p.popular && (
-              <span className="absolute -top-3 left-6 rounded-full bg-gradient-to-r from-brand-600 to-violet-600 px-3 py-1 text-xs font-bold text-white shadow-[var(--shadow-pop)]">Paling populer</span>
+              <span className="absolute -top-3 left-6 rounded-full bg-brand-600 px-3 py-1 text-xs font-bold text-white shadow-[var(--shadow-pop)]">Paling populer</span>
             )}
             <h3 className="text-lg font-bold text-slate-900">{p.name}</h3>
             <p className="mt-1 min-h-10 text-sm text-slate-500">{p.tagline}</p>
@@ -52,7 +52,7 @@ export function PricingCards({ current, cta }: { current?: PlanId; cta: (id: Pla
                 className={cx(
                   "mt-6 inline-flex min-h-11 items-center justify-center rounded-xl text-sm font-semibold transition",
                   p.popular
-                    ? "bg-gradient-to-b from-brand-500 to-brand-600 text-white shadow-[var(--shadow-pop)] hover:from-brand-600 hover:to-brand-700"
+                    ? "bg-brand-600 text-white shadow-[var(--shadow-pop)] hover:bg-brand-700"
                     : "border border-slate-200 bg-white text-slate-800 shadow-sm hover:bg-slate-50",
                 )}
               >

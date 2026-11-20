@@ -53,6 +53,10 @@ curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/dail
 2. Isi semua env dari `.env.example` (`APP_URL` = domain Vercel kamu, `ALLOW_SIMULATED_PAYMENT=false`).
 3. Jalankan `npm run db:migrate` sekali dari komputer dengan `DATABASE_URL` production.
 
+## Deploy ke shared hosting (cPanel)
+
+Panduan lengkap (Node.js App, PostgreSQL, env, cron, troubleshooting) ada di [`docs/DEPLOY-SHARED-HOSTING.md`](docs/DEPLOY-SHARED-HOSTING.md).
+
 ## Struktur kode
 
 ```

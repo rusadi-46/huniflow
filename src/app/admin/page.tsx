@@ -43,7 +43,7 @@ const fmtShort = formatTanggalRingkas;
 
 function PlanBadge({ plan, expired }: { plan: string; expired: boolean }) {
   const eff = expired ? "FREE" : plan;
-  const cls = eff === "PRO" ? "bg-violet-50 text-violet-700 ring-violet-600/20" : eff === "STARTER" ? "bg-brand-50 text-brand-700 ring-brand-600/20" : "bg-slate-100 text-slate-600 ring-slate-500/20";
+  const cls = eff === "PRO" ? "bg-brand-50 text-brand-700 ring-brand-600/20" : eff === "STARTER" ? "bg-brand-50 text-brand-700 ring-brand-600/20" : "bg-slate-100 text-slate-600 ring-slate-500/20";
   return (
     <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${cls}`}>
       {PLANS[eff as PlanId]?.name ?? eff}{expired && " (habis)"}
@@ -242,7 +242,7 @@ export default async function AdminPage({ searchParams }: { searchParams: SP }) 
                         <span className={`text-sm font-bold tabular-nums ${pct >= 80 ? "text-rose-600" : "text-slate-900"}`}>{r.units}<span className="font-medium text-slate-400"> / {eff.maxUnits}</span></span>
                       </div>
                       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200/70" role="progressbar" aria-valuenow={r.units} aria-valuemax={eff.maxUnits} aria-label="Kuota kamar">
-                        <div className={`h-full rounded-full ${pct >= 80 ? "bg-rose-500" : "bg-gradient-to-r from-brand-500 to-violet-500"}`} style={{ width: `${Math.max(pct, r.units > 0 ? 4 : 0)}%` }} />
+                        <div className={`h-full rounded-full ${pct >= 80 ? "bg-rose-500" : "bg-brand-500"}`} style={{ width: `${Math.max(pct, r.units > 0 ? 4 : 0)}%` }} />
                       </div>
                     </div>
                   </div>

@@ -115,7 +115,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: SP 
       <PageHeader title="Log WhatsApp" description="Riwayat pesan tagihan, pengingat, dan kuitansi yang dikirim ke penghuni." />
 
       {clamp.clamped && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3.5 py-2.5 text-sm text-violet-900">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-2.5 text-sm text-brand-900">
           <span>Paket {plan.name} menyimpan riwayat <b>{plan.waLogDays} hari</b>. Rentang tanggal dipotong ke {from}.</span>
           <Link href="/dashboard/billing" className="font-semibold underline">Lihat paket</Link>
         </div>

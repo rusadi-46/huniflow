@@ -2,18 +2,18 @@
 
 @theme {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  --color-brand-50: #eef2ff;
-  --color-brand-100: #e0e7ff;
-  --color-brand-200: #c7d2fe;
-  --color-brand-300: #a5b4fc;
-  --color-brand-500: #6366f1;
-  --color-brand-600: #4f46e5;
-  --color-brand-700: #4338ca;
-  --color-brand-800: #3730a3;
-  --color-brand-900: #312e81;
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 12px -2px rgb(15 23 42 / 0.06);
-  --shadow-card-hover: 0 2px 4px rgb(15 23 42 / 0.05), 0 12px 28px -6px rgb(79 70 229 / 0.18);
-  --shadow-pop: 0 8px 24px -6px rgb(79 70 229 / 0.45);
+  --color-brand-50: #eef7f4;
+  --color-brand-100: #d6ece5;
+  --color-brand-200: #aedbcd;
+  --color-brand-300: #7cc2ae;
+  --color-brand-500: #2f9a82;
+  --color-brand-600: #1f7a66;
+  --color-brand-700: #1a6354;
+  --color-brand-800: #164f44;
+  --color-brand-900: #123f37;
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.05);
+  --shadow-card-hover: 0 1px 3px rgb(15 23 42 / 0.08);
+  --shadow-pop: 0 1px 2px rgb(15 23 42 / 0.12);
   --animate-fade-up: fade-up 0.35s ease-out both;
   --animate-sheet: sheet-up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-fade-in: fade-in 0.2s ease-out both;
@@ -37,11 +37,7 @@ html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 
 body {
   font-family: var(--font-sans);
-  background:
-    radial-gradient(60rem 30rem at 100% -10%, rgb(224 231 255 / 0.7), transparent 60%),
-    radial-gradient(50rem 30rem at -10% 0%, rgb(243 232 255 / 0.55), transparent 60%),
-    #f8f9fc;
-  background-attachment: fixed;
+  background: #f7f7f4;
 }
 
 /* Mencegah zoom otomatis iOS saat fokus input */
@@ -56,5 +52,5 @@ input, select, textarea { font-size: 16px; }
 
 .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 
-body { letter-spacing: -0.005em; font-feature-settings: "ss01", "cv11"; }
+body { letter-spacing: -0.005em;  }
 h1, h2, h3 { letter-spacing: -0.02em; }

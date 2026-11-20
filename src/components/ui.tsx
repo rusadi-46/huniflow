@@ -23,7 +23,7 @@ export function PageHeader({ title, description, actions }: { title: ReactNode; 
 
 export function Card({ title, children, actions, className }: { title?: ReactNode; children: ReactNode; actions?: ReactNode; className?: string }) {
   return (
-    <section className={cx("animate-fade-up rounded-2xl border border-slate-200/70 bg-white p-4 shadow-[var(--shadow-card)] sm:p-6", className)}>
+    <section className={cx("rounded-xl border border-slate-200/70 bg-white p-4 shadow-[var(--shadow-card)] sm:p-6", className)}>
       {(title || actions) && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           {title && <h2 className="text-base font-semibold text-slate-900">{title}</h2>}
@@ -37,7 +37,7 @@ export function Card({ title, children, actions, className }: { title?: ReactNod
 
 export function Button({ variant = "primary", className, ...props }: ComponentProps<"button"> & { variant?: "primary" | "secondary" | "danger" | "ghost" }) {
   const styles = {
-    primary: "bg-gradient-to-b from-brand-500 to-brand-600 text-white shadow-[0_1px_2px_rgb(49_46_129/0.4),0_6px_14px_-4px_rgb(79_70_229/0.5)] hover:from-brand-600 hover:to-brand-700 active:translate-y-px",
+    primary: "bg-brand-600 text-white shadow-sm hover:bg-brand-700 active:translate-y-px",
     secondary: "border border-slate-200 bg-white text-slate-800 shadow-sm hover:border-slate-300 hover:bg-slate-50 active:bg-slate-100",
     danger: "bg-red-600 text-white hover:bg-red-700",
     ghost: "text-brand-800 hover:bg-brand-50 active:bg-brand-100",
@@ -82,7 +82,7 @@ export function LinkButton({ href, children }: { href: string; children: ReactNo
   return (
     <Link
       href={href}
-      className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-brand-500 to-brand-600 px-4 py-2 text-sm font-medium text-white shadow-[0_1px_2px_rgb(49_46_129/0.4),0_6px_14px_-4px_rgb(79_70_229/0.5)] transition hover:from-brand-600 hover:to-brand-700"
+      className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-700"
     >
       {children}
     </Link>
@@ -139,7 +139,7 @@ export function Stat({ label, value, tone = "default", icon, hint }: { label: st
   const color = { default: "text-slate-900", warn: "text-rose-600", good: "text-emerald-600" }[tone];
   const chip = { default: "bg-brand-50 text-brand-600", warn: "bg-rose-50 text-rose-600", good: "bg-emerald-50 text-emerald-600" }[tone];
   return (
-    <div className="animate-fade-up rounded-2xl border border-slate-200/70 bg-white p-4 shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-card-hover)] sm:p-5">
+    <div className="rounded-xl border border-slate-200/70 bg-white p-4 shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-card-hover)] sm:p-5">
       <div className="flex items-center justify-between gap-2">
         <div className="text-xs font-medium text-slate-500 sm:text-sm">{label}</div>
         {icon && <span className={cx("grid size-8 place-items-center rounded-lg", chip)}><Icon name={icon} className="size-4" /></span>}
@@ -179,7 +179,7 @@ export function Chip({ children, className }: { children: ReactNode; className?:
 }
 
 /** Baris daftar bergaya kartu. */
-export const rowCls = "rounded-2xl border border-slate-200/80 bg-white p-4 transition hover:border-brand-200 hover:shadow-[var(--shadow-card)]";
+export const rowCls = "rounded-xl border border-slate-200/80 bg-white p-4 transition hover:border-brand-200 hover:shadow-[var(--shadow-card)]";
 
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-8 text-center text-sm text-slate-500">{children}</p>;

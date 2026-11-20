@@ -26,9 +26,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[17rem_1fr]">
       {/* Sidebar desktop */}
-      <aside className="hidden border-r border-slate-200/70 bg-white/80 p-4 shadow-[1px_0_0_rgb(15_23_42/0.02)] backdrop-blur-xl lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
+      <aside className="hidden border-r border-slate-200/70 bg-white p-4 shadow-[1px_0_0_rgb(15_23_42/0.02)] lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
         <Link href="/dashboard" className="px-2 py-2"><Logo className="text-lg" /></Link>
-        <div className="mx-2 mt-4 mb-5 rounded-xl bg-gradient-to-br from-brand-50 to-violet-50 px-3 py-2.5 ring-1 ring-inset ring-brand-100">
+        <div className="mx-2 mt-4 mb-5 rounded-xl bg-brand-50 px-3 py-2.5 ring-1 ring-inset ring-brand-100">
           <div className="text-xs text-slate-500">Usaha</div>
           <div className="truncate text-sm font-semibold text-slate-900">{org?.name}</div>
         </div>

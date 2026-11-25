@@ -6,6 +6,7 @@ import { Avatar, Badge, Card, Empty, Icon, PageHeader, Stat, rowCls } from "@/co
 import { requireSession } from "@/lib/auth";
 import { addDaysStr, daysBetween, formatRupiah, formatTanggal, todayJakarta } from "@/lib/billing";
 import { PageFlash, type SP } from "./flash";
+import { PendingWaBanner } from "./wa/pending-banner";
 
 const OVERDUE_PREVIEW = 5;
 
@@ -70,6 +71,7 @@ export default async function DashboardHome({ searchParams }: { searchParams: SP
   return (
     <>
       <PageFlash searchParams={searchParams} />
+      <PendingWaBanner organizationId={org} />
       <PageHeader title={`Halo, ${s.name} 👋`} description="Ringkasan kos kamu hari ini." />
 
       {occupied === 0 && (

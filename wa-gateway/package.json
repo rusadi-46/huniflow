@@ -1,0 +1,19 @@
+{
+  "name": "huniflow-wa-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Gateway WhatsApp Web gratis untuk HuniFlow (scan QR, satu sesi per usaha, antrean kirim dengan jeda).",
+  "type": "module",
+  "main": "server.mjs",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "WA_FAKE=1 node server.mjs",
+    "test": "node --test test/api.node-test.mjs"
+  },
+  "dependencies": {
+    "baileys": "7.0.0-rc14",
+    "pino": "^9.7.0",
+    "qrcode": "^1.5.4"
+  }
+}

@@ -27,6 +27,10 @@ export const leaseStatus = pgEnum("lease_status", ["ACTIVE", "ENDED"]);
 export const invoiceStatus = pgEnum("invoice_status", ["UNPAID", "PAID", "CANCELLED"]);
 export const paymentMethod = pgEnum("payment_method", ["GATEWAY", "CASH", "TRANSFER"]);
 export const messageKind = pgEnum("message_kind", ["INVOICE", "REMINDER", "RECEIPT"]);
+// Cara kirim WhatsApp per usaha:
+// PLATFORM = nomor platform (Fonnte), MANUAL = pemilik kirim sendiri lewat HP (wa.me),
+// GATEWAY  = otomatis lewat WA Web milik pemilik (layanan wa-gateway, scan QR).
+export const waChannel = pgEnum("wa_channel", ["PLATFORM", "MANUAL", "GATEWAY"]);
 
 export const organizations = pgTable("organizations", {
   id: id(),
@@ -41,6 +45,7 @@ export const organizations = pgTable("organizations", {
   autoReceipt: boolean("auto_receipt").notNull().default(true),
   sendHour: integer("send_hour").notNull().default(8), // jam kirim (0-23 WIB)
   scheduleLastRunOn: date("schedule_last_run_on"),
+  waChannel: waChannel("wa_channel").notNull().default("PLATFORM"),
   createdAt: createdAt(),
 });
 
@@ -220,9 +225,17 @@ export const messageLogs = pgTable(
   body: text("body").notNull(),
   ok: boolean("ok").notNull(),
   error: text("error"),
+  channel: waChannel("channel").notNull().default("PLATFORM"),
+  // true = belum terkirim: menunggu pemilik kirim manual (MANUAL) atau sedang diproses wa-gateway (GATEWAY)
+  pending: boolean("pending").notNull().default(false),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
   createdAt: createdAt(),
   },
-  (t) => [index("message_logs_org_created_idx").on(t.organizationId, t.createdAt), index("message_logs_invoice_idx").on(t.invoiceId)],
+  (t) => [
+    index("message_logs_org_created_idx").on(t.organizationId, t.createdAt),
+    index("message_logs_invoice_idx").on(t.invoiceId),
+    index("message_logs_org_pending_idx").on(t.organizationId, t.pending),
+  ],
 );
 
 // Pengajuan upgrade paket dari pemilik usaha; disetujui/ditolak oleh admin platform.

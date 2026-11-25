@@ -2,7 +2,7 @@
 import { and, desc, eq, inArray, isNull, lt, lte, or } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { db } from "@/db";
-import { invoiceItems, invoices, leases, messageLogs, organizations, payments } from "@/db/schema";
+import { invoiceItems, invoices, leases, organizations, payments } from "@/db/schema";
 import {
   addDaysStr,
   daysBetween,
@@ -14,7 +14,7 @@ import {
 import { invoiceMessage, receiptMessage, reminderMessage } from "@/lib/messages";
 import { effectiveSchedule } from "@/lib/plans";
 import { createPaymentLink, isGatewayEnabled } from "@/lib/payment";
-import { sendWhatsApp } from "@/lib/whatsapp";
+import { clearPendingForInvoices, dispatchMessage } from "@/lib/services/wa";
 
 const appUrl = () => (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 export const payPageUrl = (token: string) => `${appUrl()}/pay/${token}`;
@@ -149,7 +149,7 @@ export async function sendDueReminders(today = todayJakarta(), organizationId?: 
 async function loadInvoice(invoiceId: string) {
   return db.query.invoices.findFirst({
     where: eq(invoices.id, invoiceId),
-    with: { items: true, lease: { with: { occupant: true, unit: { with: { property: true } } } } },
+    with: { items: true, organization: true, lease: { with: { occupant: true, unit: { with: { property: true } } } } },
   });
 }
 
@@ -203,17 +203,14 @@ export async function deliverInvoiceMessage(
         ? reminderMessage(ctx, opts.daysOverdue ?? 0, opts.outstanding)
         : receiptMessage(ctx);
 
-  const result = await sendWhatsApp(inv.lease.occupant.phone, body);
-  await db.insert(messageLogs).values({
+  return dispatchMessage({
     organizationId: inv.organizationId,
+    channel: inv.organization.waChannel,
     invoiceId: inv.id,
     kind,
     to: inv.lease.occupant.phone,
     body,
-    ok: result.ok,
-    error: result.error,
   });
-  return result;
 }
 
 /**
@@ -247,6 +244,7 @@ export async function markInvoicePaid(input: {
   });
 
   if (changed) {
+    await clearPendingForInvoices([input.invoiceId]);
     const inv = await db.query.invoices.findFirst({ where: eq(invoices.id, input.invoiceId), with: { organization: true } });
     if (inv?.organization.autoReceipt) await deliverInvoiceMessage(input.invoiceId, "RECEIPT");
   }
@@ -256,10 +254,12 @@ export async function markInvoicePaid(input: {
 /** Batalkan tagihan (mis. salah input). */
 export async function cancelInvoices(organizationId: string, ids: string[]) {
   if (ids.length === 0) return;
-  await db
+  const cancelled = await db
     .update(invoices)
     .set({ status: "CANCELLED" })
-    .where(and(eq(invoices.organizationId, organizationId), inArray(invoices.id, ids), eq(invoices.status, "UNPAID")));
+    .where(and(eq(invoices.organizationId, organizationId), inArray(invoices.id, ids), eq(invoices.status, "UNPAID")))
+    .returning({ id: invoices.id });
+  await clearPendingForInvoices(cancelled.map((c) => c.id));
 }
 
 /** Jam saat ini di WIB (0-23). */

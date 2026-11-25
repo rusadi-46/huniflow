@@ -37,6 +37,8 @@ Isi di menu Setup Node.js App → *Environment variables*. Jangan commit nilai a
 | `CRON_SECRET` | Ya | String acak; dipakai sebagai Bearer token untuk endpoint cron. |
 | `ALLOW_SIMULATED_PAYMENT` | Ya | Set `false` di production. |
 | `FONNTE_TOKEN` | Opsional | Token WhatsApp Fonnte. Kosong = mode simulasi (pesan tidak terkirim). |
+| `WA_GATEWAY_URL` | Opsional | Alamat layanan `wa-gateway` (WA Web otomatis gratis). Gateway harus jalan di VPS/PC yang menyala terus, bukan di shared hosting. Lihat `wa-gateway/README.md`. |
+| `WA_GATEWAY_TOKEN` | Opsional | Token rahasia, sama persis dengan di `wa-gateway/.env`. |
 | `XENDIT_SECRET_KEY` | Opsional | Kunci API Xendit. Kosong = mode simulasi. |
 | `XENDIT_CALLBACK_TOKEN` | Jika pakai Xendit | Verification token callback webhook. |
 | `ADMIN_EMAILS` | Opsional | Daftar email admin platform. Format ikuti `.env.example`. |

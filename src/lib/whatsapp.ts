@@ -1,12 +1,14 @@
-// Pengiriman WhatsApp.
-// - FONNTE_TOKEN diset  -> kirim via Fonnte (gateway lokal, cocok untuk MVP)
+// Pengiriman WhatsApp lewat nomor platform (channel PLATFORM).
+// - FONNTE_TOKEN diset  -> kirim via Fonnte
 // - tidak diset          -> mode simulasi: pesan hanya dicetak ke log
-// Untuk skala besar, ganti implementasi ini dengan WhatsApp Business Cloud API resmi.
+// Channel lain (MANUAL lewat HP, GATEWAY lewat WA Web pemilik) ada di lib/services/wa.ts.
 
 export interface SendResult {
   ok: boolean;
   error?: string;
 }
+
+export const isPlatformSimulated = () => !process.env.FONNTE_TOKEN;
 
 export async function sendWhatsApp(to: string, message: string): Promise<SendResult> {
   const token = process.env.FONNTE_TOKEN;
@@ -26,4 +28,12 @@ export async function sendWhatsApp(to: string, message: string): Promise<SendRes
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
+}
+
+/**
+ * Link "click to chat" resmi WhatsApp. Di HP membuka aplikasi WhatsApp, di laptop membuka WhatsApp Web,
+ * dengan nomor tujuan dan isi pesan sudah terisi. Pengirim tinggal menekan tombol Kirim. Gratis.
+ */
+export function waLink(phone: string, text: string): string {
+  return `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
 }

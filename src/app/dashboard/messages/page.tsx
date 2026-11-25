@@ -12,6 +12,7 @@ import { Pagination } from "@/components/pagination";
 import { pageInfo, parsePage } from "@/lib/pagination";
 import { retryMessage } from "../actions";
 import { PageFlash, type SP } from "../flash";
+import { PendingWaBanner } from "../wa/pending-banner";
 
 const KINDS = { INVOICE: "Tagihan", REMINDER: "Pengingat", RECEIPT: "Kuitansi" } as const;
 type Kind = keyof typeof KINDS;
@@ -58,6 +59,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: SP 
   const day = sql`(${messageLogs.createdAt} at time zone 'Asia/Jakarta')::date`;
   const base = and(
     eq(messageLogs.organizationId, s.organizationId),
+    eq(messageLogs.pending, false), // pesan yang belum terkirim ada di halaman Kirim WA
     gte(day, sql`${from}::date`),
     lte(day, sql`${to}::date`),
     kind ? eq(messageLogs.kind, kind) : undefined,
@@ -103,7 +105,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: SP 
   const totalN = okN + failN;
   const rate = totalN ? Math.round((okN / totalN) * 100) : null;
   const list = rows;
-  const simulated = !process.env.FONNTE_TOKEN;
+  const simulated = org?.waChannel === "PLATFORM" && !process.env.FONNTE_TOKEN;
   const cur: Q = { from, to, status, kind, q, page: pg.page };
   const returnTo = href(cur);
   const filtered = Boolean(kind || q || status !== "ALL");
@@ -113,6 +115,8 @@ export default async function MessagesPage({ searchParams }: { searchParams: SP 
     <>
       <PageFlash searchParams={searchParams} />
       <PageHeader title="Log WhatsApp" description="Riwayat pesan tagihan, pengingat, dan kuitansi yang dikirim ke penghuni." />
+
+      <PendingWaBanner organizationId={s.organizationId} />
 
       {clamp.clamped && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-2.5 text-sm text-brand-900">

@@ -7,6 +7,7 @@ import { cx, Icon, type IconName } from "@/components/primitives";
 export const nav: { href: string; label: string; short: string; icon: IconName; dock: boolean }[] = [
   { href: "/dashboard", label: "Ringkasan", short: "Beranda", icon: "home", dock: true },
   { href: "/dashboard/invoices", label: "Tagihan", short: "Tagihan", icon: "receipt", dock: true },
+  { href: "/dashboard/wa", label: "Kirim WA", short: "Kirim WA", icon: "send", dock: false },
   { href: "/dashboard/occupants", label: "Penghuni", short: "Penghuni", icon: "users", dock: true },
   { href: "/dashboard/properties", label: "Properti & Kamar", short: "Kamar", icon: "building", dock: false },
   { href: "/dashboard/expenses", label: "Pengeluaran", short: "Biaya", icon: "wallet", dock: true },

@@ -10,6 +10,7 @@ import Link from "next/link";
 import { runScheduleNow } from "../actions";
 import { PageFlash, type SP } from "../flash";
 import { ScheduleForm } from "./schedule-form";
+import { WaChannelCard } from "./wa-channel-card";
 
 export default async function SettingsPage({ searchParams }: { searchParams: SP }) {
   const s = await requireOwner();
@@ -17,7 +18,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
   if (!org) return null;
   const today = todayJakarta();
   const ranToday = org.scheduleLastRunOn === today;
-  const simulated = !process.env.FONNTE_TOKEN;
+  const simulated = org.waChannel === "PLATFORM" && !process.env.FONNTE_TOKEN;
   const plan = orgPlan(org);
   const locked = !plan.customSchedule;
 
@@ -49,6 +50,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
               </p>
             )}
           </Card>
+
+          {s.role === "OWNER" && <WaChannelCard channel={org.waChannel} />}
 
           {locked && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50 p-4">

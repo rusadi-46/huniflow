@@ -6,11 +6,14 @@ import { Pagination } from "@/components/pagination";
 import { SearchBox } from "@/components/search-box";
 import { pageInfo, parsePage } from "@/lib/pagination";
 import { likePattern, parseQ, phoneQuery } from "@/lib/search";
-import { Avatar, Badge, Tile, rowCls, Button, Card, Empty, PageHeader } from "@/components/ui";
+import { Avatar, Badge, Tile, rowCls, Button, Card, Empty, Icon, PageHeader } from "@/components/ui";
 import { requireSession } from "@/lib/auth";
 import { formatRupiah, formatTanggalRingkas, todayJakarta } from "@/lib/billing";
 import { cancelInvoice, markPaidManual, resendInvoice, runBillingNow } from "../actions";
 import { PageFlash, type SP } from "../flash";
+import { bulkSendInvoices } from "../wa/actions";
+import { PendingWaBanner } from "../wa/pending-banner";
+import { BulkSelectAll } from "./bulk-select";
 
 const FILTERS = [
   ["UNPAID", "Belum bayar"],
@@ -54,6 +57,11 @@ export default async function InvoicesPage({ searchParams }: { searchParams: SP 
     offset: pg.offset,
     with: { lease: { with: { occupant: true, unit: true } }, items: true },
   });
+  const [{ n: unpaidTotal }] = await db
+    .select({ n: count() })
+    .from(invoices)
+    .where(and(eq(invoices.organizationId, s.organizationId), eq(invoices.status, "UNPAID")));
+  const showBulk = status !== "PAID" && list.some((i) => i.status === "UNPAID");
   const pageHref = (n: number) => `/dashboard/invoices?${new URLSearchParams({ status, ...(q ? { q } : {}), ...(n > 1 ? { page: String(n) } : {}) })}`;
 
   return (
@@ -79,8 +87,24 @@ export default async function InvoicesPage({ searchParams }: { searchParams: SP 
         )}
       </div>
 
+      <PendingWaBanner organizationId={s.organizationId} />
+
       <SearchBox action="/dashboard/invoices" q={q} keep={{ status }} placeholder="Cari nama penghuni, kamar, nomor WA, atau no. tagihan" />
       {q && <p className="text-sm text-slate-500">{total} tagihan untuk “{q}” ({FILTERS.find(([v]) => v === status)?.[1].toLowerCase()})</p>}
+
+      {showBulk && (
+        <form id="bulk-wa" action={bulkSendInvoices} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+          <BulkSelectAll />
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" variant="secondary" className="min-h-9 px-3">
+              <Icon name="send" className="size-4" /> Kirim WA ke yang dipilih
+            </Button>
+            <Button type="submit" name="scope" value="all" className="min-h-9 px-3">
+              <Icon name="send" className="size-4" /> Kirim ke semua belum bayar ({unpaidTotal})
+            </Button>
+          </div>
+        </form>
+      )}
 
       <Card>
         {list.length === 0 ? (
@@ -91,6 +115,9 @@ export default async function InvoicesPage({ searchParams }: { searchParams: SP 
               <li key={i.id} className={`text-sm ${rowCls}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
+                    {showBulk && i.status === "UNPAID" && (
+                      <input type="checkbox" form="bulk-wa" name="invoiceIds" value={i.id} aria-label={`Pilih tagihan ${i.lease.occupant.name}`} className="size-5 shrink-0 accent-brand-600" />
+                    )}
                     <Avatar name={i.lease.occupant.name} className="size-11" />
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

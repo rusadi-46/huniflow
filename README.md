@@ -13,6 +13,11 @@ Tagih penghuni kos otomatis lewat WhatsApp. Penghuni bayar lewat QRIS/VA, status
 - Penghuni & sewa: harian/bulanan/tahunan, deposit, biaya tambahan rutin (wifi, parkir)
 - **Tagihan otomatis H-3** setiap periode, termasuk mengejar periode yang terlewat; tanggal tidak bergeser (sewa mulai 31 Jan → 28 Feb → 31 Mar)
 - **WhatsApp otomatis**: tagihan, pengingat (H, H+3, H+7, H+14; satu pesan per penghuni dengan total tunggakan), kuitansi
+- **3 cara kirim WhatsApp** (dipilih tiap usaha di Pengaturan):
+  - *Manual lewat HP* (gratis): pesan masuk antrean **Kirim WA**; satu ketukan membuka WhatsApp dengan nomor & isi terisi (link `wa.me`). Mode **kirim berurutan** untuk banyak penghuni.
+  - *Otomatis lewat WA Web pemilik* (gratis): layanan [`wa-gateway`](wa-gateway/README.md), scan QR sekali, kirim di belakang layar dengan jeda aman. Gagal → otomatis pindah ke antrean manual.
+  - *Otomatis lewat nomor platform* (Fonnte).
+- **Kirim WA massal** dari halaman Tagihan: centang beberapa tagihan atau "kirim ke semua belum bayar" (1 pesan per penghuni).
 - Halaman publik penghuni `/pay/[token]` (tanpa login): rincian, tombol bayar, kuitansi
 - Webhook Xendit idempoten (pembayaran ganda tidak tercatat dua kali)
 - Tandai lunas manual (tunai/transfer), kirim ulang WA, batalkan tagihan
@@ -64,7 +69,10 @@ src/
   db/schema.ts               skema data (organisasi → properti → unit → sewa → tagihan → pembayaran)
   lib/billing.ts             logika tagihan murni + tes (billing.test.ts)
   lib/services/invoices.ts   generate tagihan, pengingat, tandai lunas, kirim WA
-  lib/whatsapp.ts            adapter Fonnte (ganti ke WhatsApp Cloud API saat skala besar)
+  lib/whatsapp.ts            adapter Fonnte + link wa.me
+  lib/services/wa.ts         pilih channel kirim (PLATFORM / MANUAL / GATEWAY) + antrean manual
+  lib/wa-gateway.ts          klien HTTP ke wa-gateway
+wa-gateway/                  layanan WA Web gratis (Node, Baileys), dijalankan terpisah
   lib/payment.ts             adapter Xendit
   lib/messages.ts            template pesan WA
   app/(auth)/                daftar, masuk

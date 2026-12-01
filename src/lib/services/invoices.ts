@@ -14,7 +14,9 @@ import {
 import { invoiceMessage, receiptMessage, reminderMessage } from "@/lib/messages";
 import { effectiveSchedule } from "@/lib/plans";
 import { createPaymentLink, isGatewayEnabled } from "@/lib/payment";
-import { sendWhatsApp } from "@/lib/whatsapp";
+import { enqueueMessage } from "@/lib/services/wa-queue";
+import { INVALID_NUMBER_ERROR, isInvalidNumber } from "@/lib/wa-rules";
+import { sendWhatsApp, type SendResult } from "@/lib/whatsapp";
 
 const appUrl = () => (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 export const payPageUrl = (token: string) => `${appUrl()}/pay/${token}`;
@@ -149,7 +151,7 @@ export async function sendDueReminders(today = todayJakarta(), organizationId?: 
 async function loadInvoice(invoiceId: string) {
   return db.query.invoices.findFirst({
     where: eq(invoices.id, invoiceId),
-    with: { items: true, lease: { with: { occupant: true, unit: { with: { property: true } } } } },
+    with: { items: true, organization: true, lease: { with: { occupant: true, unit: { with: { property: true } } } } },
   });
 }
 
@@ -203,12 +205,20 @@ export async function deliverInvoiceMessage(
         ? reminderMessage(ctx, opts.daysOverdue ?? 0, opts.outstanding)
         : receiptMessage(ctx);
 
-  const result = await sendWhatsApp(inv.lease.occupant.phone, body);
+  const occupant = inv.lease.occupant;
+  const invalid = isInvalidNumber(occupant);
+  // Mode ekstensi: pesan menunggu di antrean; riwayatnya dicatat setelah ekstensi melaporkan hasil.
+  if (!invalid && inv.organization.waTokenHash) {
+    await enqueueMessage({ organizationId: inv.organizationId, invoiceId: inv.id, kind, to: occupant.phone, body });
+    return { ok: true, queued: true } satisfies SendResult;
+  }
+
+  const result: SendResult = invalid ? { ok: false, error: INVALID_NUMBER_ERROR } : await sendWhatsApp(occupant.phone, body);
   await db.insert(messageLogs).values({
     organizationId: inv.organizationId,
     invoiceId: inv.id,
     kind,
-    to: inv.lease.occupant.phone,
+    to: occupant.phone,
     body,
     ok: result.ok,
     error: result.error,

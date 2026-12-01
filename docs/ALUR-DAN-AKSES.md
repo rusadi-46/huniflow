@@ -163,3 +163,29 @@ Batas properti dan kamar dicek di server dengan kunci per usaha, jadi klik ganda
 | `kadaluarsa@demo.huniflow.test` | Pemilik, Mulai lewat masa berlaku | Turun ke batas Gratis |
 
 Akun admin dibuat dengan `npm run admin:create -- email@domain.com`; emailnya harus ada di `ADMIN_EMAILS`.
+
+## WhatsApp lewat ekstensi browser (nomor masing-masing pemilik)
+
+Menu **WhatsApp Otomatis** (hanya pemilik). Setiap usaha mengirim dari nomornya sendiri.
+
+1. Pemilik menekan **Aktifkan & unduh ekstensi**, memasang paketnya di browser, masuk ke WhatsApp Web, lalu menekan **Mulai**.
+2. Selama mode aktif, tagihan, pengingat, dan kuitansi masuk antrean (`wa_queue`), bukan dikirim lewat Fonnte.
+3. Ekstensi mengambil satu pesan (`GET /api/wa-browser/next`) dan melapor (`POST /api/wa-browser/result`). Hasilnya
+   dicatat di Log WhatsApp.
+
+Aturan: jeda acak 60–150 detik, batas harian per usaha (bawaan 50), berhenti 30 menit setelah 3 kegagalan atau 5
+percobaan tanpa satu pun terkirim, pesan menunggu lebih dari 48 jam tidak dikirim, dan tagihan yang sudah lunas atau
+dibatalkan tidak ditagih. Pesan yang tidak dilaporkan dalam 3 menit ditandai belum terverifikasi dan tidak diulang
+otomatis.
+
+**Nomor tidak valid:** bila WhatsApp menyatakan nomor tidak terdaftar, penghuni ditandai **Nomor tidak valid**,
+antrean ke nomor itu dibatalkan, dan kiriman berikutnya ditolak (termasuk lewat Fonnte). Perbaiki lewat **Ubah nomor
+WhatsApp** di menu Penghuni, atau tekan **Nomor sudah benar** bila salah deteksi. Deteksi hanya dari ekstensi.
+
+Keamanan: yang disimpan hanya hash token; setiap unduhan membuat token baru. `APP_URL` harus berisi alamat aplikasi
+yang bisa diakses komputer pemilik. Cara ini tidak resmi dari WhatsApp, sehingga nomor berisiko dibatasi.
+
+Setelah memperbarui aplikasi, jalankan `npm run db:migrate` (migration `0005_wa_extension`).
+
+Test: `npx vitest run`. Test database ikut berjalan bila `TEST_DATABASE_URL` menunjuk database yang namanya memuat
+`test` (tabelnya akan dikosongkan).

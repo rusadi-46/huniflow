@@ -31,6 +31,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   compress: true,
   reactStrictMode: true,
+  // Berkas ekstensi dibaca saat runtime; sertakan di hasil build serverless.
+  outputFileTracingIncludes: { "/dashboard/whatsapp/extension": ["./wa-extension/*"] },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

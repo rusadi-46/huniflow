@@ -10,6 +10,7 @@ import { addDaysStr, todayJakarta } from "@/lib/billing";
 import { isDateStr, inclusiveDays, presets } from "@/lib/period";
 import { Pagination } from "@/components/pagination";
 import { pageInfo, parsePage } from "@/lib/pagination";
+import { pendingCount } from "@/lib/services/wa-queue";
 import { retryMessage } from "../actions";
 import { PageFlash, type SP } from "../flash";
 
@@ -103,7 +104,9 @@ export default async function MessagesPage({ searchParams }: { searchParams: SP 
   const totalN = okN + failN;
   const rate = totalN ? Math.round((okN / totalN) * 100) : null;
   const list = rows;
-  const simulated = !process.env.FONNTE_TOKEN;
+  const byExtension = Boolean(org?.waTokenHash);
+  const waiting = byExtension ? await pendingCount(s.organizationId) : 0;
+  const simulated = !byExtension && !process.env.FONNTE_TOKEN;
   const cur: Q = { from, to, status, kind, q, page: pg.page };
   const returnTo = href(cur);
   const filtered = Boolean(kind || q || status !== "ALL");
@@ -118,6 +121,12 @@ export default async function MessagesPage({ searchParams }: { searchParams: SP 
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-2.5 text-sm text-brand-900">
           <span>Paket {plan.name} menyimpan riwayat <b>{plan.waLogDays} hari</b>. Rentang tanggal dipotong ke {from}.</span>
           <Link href="/dashboard/billing" className="font-semibold underline">Lihat paket</Link>
+        </div>
+      )}
+      {byExtension && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-2.5 text-sm text-brand-900">
+          <span><b>Mode ekstensi browser.</b> {waiting} pesan menunggu dikirim. Hasilnya muncul di sini setelah dilaporkan ekstensi.</span>
+          <Link href="/dashboard/whatsapp" className="font-semibold underline">Lihat antrean</Link>
         </div>
       )}
       {simulated && (

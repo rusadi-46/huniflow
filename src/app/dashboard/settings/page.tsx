@@ -17,7 +17,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
   if (!org) return null;
   const today = todayJakarta();
   const ranToday = org.scheduleLastRunOn === today;
-  const simulated = !process.env.FONNTE_TOKEN;
+  const simulated = !org.waTokenHash && !process.env.FONNTE_TOKEN;
   const plan = orgPlan(org);
   const locked = !plan.customSchedule;
 

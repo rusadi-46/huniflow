@@ -1,7 +1,7 @@
 // HuniFlow — skema data generik.
 // Organisasi -> Properti -> Unit -> Sewa (lease) -> Tagihan -> Pembayaran
 // Dipakai untuk kos, kontrakan, dan (nanti) perumahan.
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
   boolean,
   date,
@@ -27,6 +27,7 @@ export const leaseStatus = pgEnum("lease_status", ["ACTIVE", "ENDED"]);
 export const invoiceStatus = pgEnum("invoice_status", ["UNPAID", "PAID", "CANCELLED"]);
 export const paymentMethod = pgEnum("payment_method", ["GATEWAY", "CASH", "TRANSFER"]);
 export const messageKind = pgEnum("message_kind", ["INVOICE", "REMINDER", "RECEIPT"]);
+export const waQueueStatus = pgEnum("wa_queue_status", ["QUEUED", "SENDING", "SENT", "FAILED", "UNVERIFIED", "NO_WA", "CANCELLED"]);
 
 export const organizations = pgTable("organizations", {
   id: id(),
@@ -41,6 +42,11 @@ export const organizations = pgTable("organizations", {
   autoReceipt: boolean("auto_receipt").notNull().default(true),
   sendHour: integer("send_hour").notNull().default(8), // jam kirim (0-23 WIB)
   scheduleLastRunOn: date("schedule_last_run_on"),
+  // Pengiriman lewat ekstensi browser memakai nomor pemilik sendiri. Terisi = mode ekstensi aktif.
+  // Hanya hash token yang disimpan; token asli ada di paket ekstensi yang diunduh.
+  waTokenHash: text("wa_token_hash").unique(),
+  waDailyCap: integer("wa_daily_cap").notNull().default(50),
+  waLastSeenAt: timestamp("wa_last_seen_at", { withTimezone: true }), // terakhir ekstensi meminta antrean
   createdAt: createdAt(),
 });
 
@@ -95,6 +101,7 @@ export const occupants = pgTable(
       .references(() => organizations.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     phone: text("phone").notNull(), // format 62xxxxxxxxxx
+    waInvalidPhone: text("wa_invalid_phone"), // nomor yang terbukti tidak terdaftar di WhatsApp; berlaku selama sama dengan phone
     idNumber: text("id_number"), // NIK (opsional)
     notes: text("notes"),
     createdAt: createdAt(),
@@ -223,6 +230,33 @@ export const messageLogs = pgTable(
   createdAt: createdAt(),
   },
   (t) => [index("message_logs_org_created_idx").on(t.organizationId, t.createdAt), index("message_logs_invoice_idx").on(t.invoiceId)],
+);
+
+// Antrean pesan untuk ekstensi browser. Hasil akhirnya disalin ke message_logs sebagai riwayat.
+export const waQueue = pgTable(
+  "wa_queue",
+  {
+    id: id(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    invoiceId: text("invoice_id")
+      .notNull()
+      .references(() => invoices.id, { onDelete: "cascade" }),
+    kind: messageKind("kind").notNull(),
+    to: text("to").notNull(),
+    body: text("body").notNull(),
+    status: waQueueStatus("status").notNull().default("QUEUED"),
+    error: text("error"),
+    claimedAt: timestamp("claimed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("wa_queue_org_status_idx").on(t.organizationId, t.status, t.createdAt),
+    index("wa_queue_org_claimed_idx").on(t.organizationId, t.claimedAt),
+    // Satu tagihan tidak boleh punya dua pesan sejenis yang sama-sama menunggu.
+    uniqueIndex("wa_queue_pending_uq").on(t.invoiceId, t.kind).where(sql`${t.status} in ('QUEUED', 'SENDING')`),
+  ],
 );
 
 // Pengajuan upgrade paket dari pemilik usaha; disetujui/ditolak oleh admin platform.

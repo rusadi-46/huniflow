@@ -11,6 +11,8 @@ import { orgPlan, PLANS } from "@/lib/plans";
 import { rateLimit } from "@/lib/rate-limit";
 import { normalizePhone, todayJakarta } from "@/lib/billing";
 import * as manage from "@/lib/services/manage";
+import * as waQueueService from "@/lib/services/wa-queue";
+import { DAILY_CAP_MAX, DAILY_CAP_MIN } from "@/lib/wa-rules";
 import { cancelInvoices, deliverInvoiceMessage, generateDueInvoices, markInvoicePaid, sendDueReminders } from "@/lib/services/invoices";
 
 const rupiah = z.coerce.number().int().min(0).max(1_000_000_000);
@@ -71,6 +73,57 @@ export async function endLease(form: FormData) {
   back("/dashboard/occupants", { ok: "Penghuni ditandai keluar. Kamar kembali kosong." });
 }
 
+// ---------- Nomor WhatsApp penghuni ----------
+const ownedOccupant = (orgId: string, occupantId: string) =>
+  db.query.occupants.findFirst({ where: and(eq(occupants.id, occupantId), eq(occupants.organizationId, orgId)) });
+
+export async function updateOccupantPhone(form: FormData) {
+  const s = await requireSession();
+  const occupant = await ownedOccupant(s.organizationId, String(form.get("occupantId")));
+  if (!occupant) back("/dashboard/occupants", { error: "Penghuni tidak ditemukan" });
+  const phone = normalizePhone(String(form.get("phone") ?? ""));
+  if (!phone) back("/dashboard/occupants", { error: "Nomor WhatsApp tidak valid" });
+  if (phone === occupant.phone) back("/dashboard/occupants", { error: "Nomor sama dengan yang tersimpan" });
+  await db.update(occupants).set({ phone, waInvalidPhone: null }).where(eq(occupants.id, occupant.id));
+  await waQueueService.cancelQueued(s.organizationId, "Nomor penghuni diganti.", occupant.phone);
+  revalidatePath("/dashboard", "layout");
+  back("/dashboard/occupants", { ok: `Nomor ${occupant.name} diperbarui` });
+}
+
+/** Koreksi bila nomor ternyata aktif di WhatsApp (salah deteksi). */
+export async function clearInvalidNumber(form: FormData) {
+  const s = await requireSession();
+  const occupant = await ownedOccupant(s.organizationId, String(form.get("occupantId")));
+  if (!occupant) back("/dashboard/occupants", { error: "Penghuni tidak ditemukan" });
+  await db.update(occupants).set({ waInvalidPhone: null }).where(and(eq(occupants.organizationId, s.organizationId), eq(occupants.phone, occupant.phone)));
+  revalidatePath("/dashboard", "layout");
+  back("/dashboard/occupants", { ok: `Tanda nomor tidak valid untuk ${occupant.name} dihapus` });
+}
+
+// ---------- WhatsApp lewat ekstensi browser ----------
+export async function updateWaDailyCap(_: ActionState, form: FormData): Promise<ActionState> {
+  const s = await requireOwner();
+  const p = z.coerce.number().int().min(DAILY_CAP_MIN).max(DAILY_CAP_MAX).safeParse(form.get("dailyCap"));
+  if (!p.success) return { error: `Batas harian harus ${DAILY_CAP_MIN}–${DAILY_CAP_MAX} pesan` };
+  await db.update(organizations).set({ waDailyCap: p.data }).where(eq(organizations.id, s.organizationId));
+  revalidatePath("/dashboard/whatsapp");
+  return { ok: "Batas harian disimpan" };
+}
+
+export async function cancelWaQueue() {
+  const s = await requireOwner();
+  const n = await waQueueService.cancelQueued(s.organizationId);
+  revalidatePath("/dashboard", "layout");
+  back("/dashboard/whatsapp", { ok: `${n} pesan di antrean dibatalkan` });
+}
+
+export async function disableWaExtension() {
+  const s = await requireOwner();
+  const n = await waQueueService.disableExtension(s.organizationId);
+  revalidatePath("/dashboard", "layout");
+  back("/dashboard/whatsapp", { ok: `Mode ekstensi dimatikan, ${n} pesan di antrean dibatalkan` });
+}
+
 // ---------- Tagihan ----------
 export async function markPaidManual(form: FormData) {
   const s = await requireSession();
@@ -87,7 +140,8 @@ export async function resendInvoice(form: FormData) {
   const inv = await ownedInvoice(s.organizationId, String(form.get("invoiceId")));
   if (!inv || inv.status !== "UNPAID") back("/dashboard/invoices", { error: "Tagihan tidak ditemukan" });
   const r = await deliverInvoiceMessage(inv.id, "INVOICE");
-  back("/dashboard/invoices", r?.ok ? { ok: "Tagihan dikirim ulang via WhatsApp" } : { error: `Gagal kirim WA: ${r?.error ?? "?"}` });
+  const done = r?.queued ? "Tagihan masuk antrean ekstensi WhatsApp" : "Tagihan dikirim ulang via WhatsApp";
+  back("/dashboard/invoices", r?.ok ? { ok: done } : { error: `Gagal kirim WA: ${r?.error ?? "?"}` });
 }
 
 /** Kirim ulang pesan WA yang gagal dari halaman Log WhatsApp. */
@@ -113,7 +167,8 @@ export async function retryMessage(form: FormData) {
   }
   const r = await deliverInvoiceMessage(inv!.id, log!.kind);
   revalidatePath("/dashboard/messages");
-  goto(r?.ok ? { ok: "Pesan dikirim ulang via WhatsApp" } : { error: `Gagal kirim WA: ${r?.error ?? "?"}` });
+  const done = r?.queued ? "Pesan masuk antrean ekstensi WhatsApp" : "Pesan dikirim ulang via WhatsApp";
+  goto(r?.ok ? { ok: done } : { error: `Gagal kirim WA: ${r?.error ?? "?"}` });
 }
 
 export async function cancelInvoice(form: FormData) {
@@ -168,7 +223,7 @@ export async function runScheduleNow() {
   const g = await generateDueInvoices(today, s.organizationId);
   const r = await sendDueReminders(today, s.organizationId);
   revalidatePath("/dashboard", "layout");
-  back("/dashboard/settings", { ok: `Selesai: ${g.invoicesCreated} tagihan dibuat, ${r.remindersSent} pengingat dikirim` });
+  back("/dashboard/settings", { ok: `Selesai: ${g.invoicesCreated} tagihan dibuat, ${r.remindersSent} pengingat diproses` });
 }
 
 // ---------- Pengajuan upgrade paket ----------

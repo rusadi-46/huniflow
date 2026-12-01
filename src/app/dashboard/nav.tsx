@@ -11,6 +11,7 @@ export const nav: { href: string; label: string; short: string; icon: IconName; 
   { href: "/dashboard/properties", label: "Properti & Kamar", short: "Kamar", icon: "building", dock: false },
   { href: "/dashboard/expenses", label: "Pengeluaran", short: "Biaya", icon: "wallet", dock: true },
   { href: "/dashboard/messages", label: "Log WhatsApp", short: "WA", icon: "chat", dock: false },
+  { href: "/dashboard/whatsapp", label: "WhatsApp Otomatis", short: "Kirim", icon: "chat", dock: false },
   { href: "/dashboard/settings", label: "Jadwal Otomatis", short: "Jadwal", icon: "clock", dock: false },
   { href: "/dashboard/billing", label: "Paket & Langganan", short: "Paket", icon: "crown", dock: false },
 ];

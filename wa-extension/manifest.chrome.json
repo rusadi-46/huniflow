@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Pengirim WhatsApp HuniFlow",
+  "version": "1.0.0",
+  "description": "Mengirim antrean pesan HuniFlow lewat WhatsApp Web yang sudah login di browser ini.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://web.whatsapp.com/*", "__API_ORIGIN__/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    { "matches": ["https://web.whatsapp.com/*"], "js": ["content.js"], "run_at": "document_idle" }
+  ]
+}

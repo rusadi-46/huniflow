@@ -1,11 +1,13 @@
 // Pengiriman WhatsApp.
 // - FONNTE_TOKEN diset  -> kirim via Fonnte (gateway lokal, cocok untuk MVP)
 // - tidak diset          -> mode simulasi: pesan hanya dicetak ke log
+// Usaha yang mengaktifkan ekstensi browser tidak lewat sini (lihat services/wa-queue.ts).
 // Untuk skala besar, ganti implementasi ini dengan WhatsApp Business Cloud API resmi.
 
 export interface SendResult {
   ok: boolean;
   error?: string;
+  queued?: boolean; // menunggu dikirim ekstensi browser, belum terkirim
 }
 
 export async function sendWhatsApp(to: string, message: string): Promise<SendResult> {
